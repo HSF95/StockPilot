@@ -11,7 +11,7 @@
 - **日期**：2026-11-19
 - **背景**：项目需要统一的代码托管、分支管理与代码评审流程，团队采用小规模协作，不单独部署 Git 服务。
 - **选项**：GitHub 私有仓库 / Gitee / 自建 GitLab / 仅本地仓库。
-- **结论**：GitHub 私有仓库，SSH 方式拉取推送。仓库地址 `git@github.com:HSF95/ai-camp-project.git`。
+- **结论**：GitHub 私有仓库，SSH 方式拉取推送。仓库地址 `git@github.com:HSF95/wms-project.git`。
 - **理由**：PR 与分支管理功能完整，无需自建服务器和额外运维；私有仓库满足内部代码不外泄的要求。自建 GitLab 在当前团队规模下，运维成本高于收益。
 - **影响**：开发人员需配置 SSH 密钥并接受协作者邀请。受网络环境影响，22 端口可能出现连接重置，已将 `github.com` 在 `~/.ssh/config` 中映射至 `ssh.github.com:443`。
 

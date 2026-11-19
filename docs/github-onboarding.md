@@ -6,7 +6,7 @@
 
 | 项目 | 说明 |
 | --- | --- |
-| 适用仓库 | `git@github.com:HSF95/ai-camp-project.git` |
+| 适用仓库 | `git@github.com:HSF95/wms-project.git` |
 | 适用系统 | Windows 10/11 为主，macOS 差异在括号内注明 |
 | 首次配置耗时 | 约 40 分钟（注册账号、装软件、配密钥） |
 | 日常单次提交耗时 | 约 3 分钟 |
@@ -241,15 +241,15 @@ Hi 你的用户名! You've successfully authenticated, but GitHub does not provi
 
 这一步你不需要做任何操作，但需要知道发生了什么。
 
-项目是**私有仓库**，没有权限的人打开链接会显示 404，克隆会报 `Repository not found`。组长添加你之后，你的邮箱会收到一封邀请邮件，标题类似 `[GitHub] @HSF95 invited you to collaborate on HSF95/ai-camp-project`。
+项目是**私有仓库**，没有权限的人打开链接会显示 404，克隆会报 `Repository not found`。组长添加你之后，你的邮箱会收到一封邀请邮件，标题类似 `[GitHub] @HSF95 invited you to collaborate on HSF95/wms-project`。
 
 **你必须点开邮件接受邀请，否则加不进去。** 这是最容易被漏掉的一步，很多人以为组长加完就能用了。
 
 邮件里有 `View invitation` 按钮，点进去后页面上有绿色的 `Accept invitation`，点它。
 
-如果邮件找不到，也可以直接打开 <https://github.com/HSF95/ai-camp-project>，页面上方会出现 `You have been invited to collaborate` 的提示，点 `Accept` 即可。
+如果邮件找不到，也可以直接打开 <https://github.com/HSF95/wms-project>，页面上方会出现 `You have been invited to collaborate` 的提示，点 `Accept` 即可。
 
-**验证方法**：浏览器打开 <https://github.com/HSF95/ai-camp-project>，能看到代码文件和 README 内容，而不是 404，就说明权限到位了。
+**验证方法**：浏览器打开 <https://github.com/HSF95/wms-project>，能看到代码文件和 README 内容，而不是 404，就说明权限到位了。
 
 ---
 
@@ -276,13 +276,13 @@ cd D:\work
 ### 6.2 执行克隆
 
 ```bash
-git clone git@github.com:HSF95/ai-camp-project.git
+git clone git@github.com:HSF95/wms-project.git
 ```
 
 成功的话会看到类似输出：
 
 ```
-Cloning into 'ai-camp-project'...
+Cloning into 'wms-project'...
 remote: Enumerating objects: 42, done.
 remote: Counting objects: 100% (42/42), done.
 Receiving objects: 100% (42/42), done.
@@ -291,10 +291,10 @@ Receiving objects: 100% (42/42), done.
 ### 6.3 进入项目目录
 
 ```bash
-cd ai-camp-project
+cd wms-project
 ```
 
-**这一步非常关键。** 后面所有 Git 命令都必须在这个目录里执行。如果你关了窗口重新打开，记得先 `cd D:\work\ai-camp-project`，否则会报 `fatal: not a git repository`。
+**这一步非常关键。** 后面所有 Git 命令都必须在这个目录里执行。如果你关了窗口重新打开，记得先 `cd D:\work\wms-project`，否则会报 `fatal: not a git repository`。
 
 ### 6.4 确认下载成功
 
@@ -395,7 +395,7 @@ git push -u origin HEAD
 
 ```
 remote: Create a pull request for 'feature/zhangsan-login' on GitHub by visiting:
-remote:      https://github.com/HSF95/ai-camp-project/pull/new/feature/zhangsan-login
+remote:      https://github.com/HSF95/wms-project/pull/new/feature/zhangsan-login
 ```
 
 **把这个链接复制下来，下一步要用。**
@@ -613,7 +613,7 @@ git merge --abort
 | `Connection reset by ... port 22` | 本地网络把 github.com 解析到了错误地址（常见于国内网络） | 见 11.1 的固定 443 通道 |
 | `Connection timed out` | 22 端口被网络屏蔽 | 同上，走 443 端口 |
 | `Support for password authentication was removed` | 用账号密码做 HTTPS 推送了 | 改用 SSH（第四章方案 A），或改用访问令牌 |
-| `fatal: not a git repository` | 当前目录不是项目目录 | `cd D:\work\ai-camp-project` 再执行 |
+| `fatal: not a git repository` | 当前目录不是项目目录 | `cd D:\work\wms-project` 再执行 |
 | `Updates were rejected because the remote contains work` | 云端有你本地没有的提交 | 先 `git pull`，再 `git push` |
 | `error: Your local changes would be overwritten` | 本地有未提交的修改，和要拉取的内容冲突 | 先 `git add` + `git commit` 提交，或 `git stash` 暂存后再拉 |
 | `fatal: refusing to merge unrelated histories` | 用两种不同方式重复初始化了仓库 | 说明目录搞错了，重新克隆一份干净的，不要在这个目录里继续折腾 |

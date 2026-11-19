@@ -36,7 +36,7 @@
 
 ## 仓库地址
 
-- 远程：`git@github.com:HSF95/ai-camp-project.git`
+- 远程：`git@github.com:HSF95/wms-project.git`
 - 默认分支：`main`
 - 可见性：私有，需被邀请为协作者后才能访问
 
