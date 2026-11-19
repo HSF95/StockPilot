@@ -22,12 +22,27 @@
 - 代码编辑器：VS Code 或 Cursor
 - 技术栈相关依赖：待题目确定后补充
 
+## 仓库地址
+
+- 远程：`git@github.com:HSF95/ai-camp-project.git`
+- 默认分支：`main`
+- 可见性：私有，需被邀请为协作者后才能访问
+
 ## 快速开始
 
+组员首次上手，按顺序执行三条命令即可：
+
 ```bash
-git clone git@github.com:<你的账号>/<仓库名>.git
-cd <仓库名>
-git switch -c feature/<你的名字>-<任务>
+# 1. 克隆（需已配置 SSH 密钥，且已被邀请为协作者）
+git clone git@github.com:HSF95/ai-camp-project.git
+cd ai-camp-project
+
+# 2. 确认提交身份，用真实姓名，便于追溯
+git config user.name "你的姓名"
+git config user.email "你的邮箱"
+
+# 3. 从最新 main 开自己的工作分支
+git switch -c feature/你的拼音名-任务名
 ```
 
 ## 协作方式
