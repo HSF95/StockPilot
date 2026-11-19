@@ -215,3 +215,134 @@ body {
   color: var(--ct-text-3);
   background: var(--ct-split);
 }
+
+/* ---------------------------------------------------------------- 页面骨架
+   各业务页统一用这套类名，避免每个页面各写一遍内边距与标题样式。 */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100%;
+}
+
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 40px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ct-text-1);
+  line-height: 1.4;
+}
+
+.page-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--ct-text-3);
+  line-height: 1.6;
+}
+
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+/* 筛选条：一行放得下就一行，放不下自动换行，不留大块空白 */
+.filter-bar {
+  padding: 12px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.filter-bar .el-input,
+.filter-bar .el-select {
+  width: 168px;
+}
+
+.filter-bar .el-date-editor {
+  width: 240px;
+}
+
+.filter-bar .filter-grow {
+  flex: 1;
+}
+
+/* 表格区：白底卡片 + 底部固定分页 */
+.table-card {
+  background: #fff;
+  border: 0.5px solid var(--ct-split);
+  border-radius: var(--ct-radius);
+  overflow: hidden;
+}
+
+.table-card .el-table th.el-table__cell {
+  background: #fafbfc;
+  font-weight: 500;
+  color: var(--ct-text-2);
+}
+
+.table-card .el-table {
+  --el-table-border-color: var(--ct-split);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-top: 0.5px solid var(--ct-split);
+  font-size: 12px;
+  color: var(--ct-text-3);
+}
+
+.pager-total {
+  color: var(--ct-text-3);
+}
+
+.pager-total b {
+  font-weight: 500;
+  color: var(--ct-text-1);
+}
+
+/* 表格里的正负数量：涨用主色、降用警告色，避免红绿与股票涨跌混淆 */
+.num-in {
+  color: var(--ct-success);
+}
+
+.num-out {
+  color: var(--ct-warning);
+}
+
+.num-strong {
+  font-weight: 500;
+  color: var(--ct-text-1);
+}
+
+.text-muted {
+  color: var(--ct-text-3);
+}
+
+.text-danger {
+  color: var(--ct-danger);
+}
+
+a.ct-menu-item,
+a.ct-menu-sub {
+  text-decoration: none;
+}
+
+/* 弹窗内的明细表格不要撑太宽 */
+.dialog-table .el-input-number {
+  width: 100%;
+}

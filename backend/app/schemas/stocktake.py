@@ -48,6 +48,7 @@ class StocktakeOut(BaseModel):
     status: str
     remark: str
     created_by: str
+    created_at: datetime
     confirmed_by: str
     confirmed_at: datetime | None
     voided_at: datetime | None

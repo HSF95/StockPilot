@@ -6,14 +6,19 @@
 
 需求文档见 [docs/PRD.md](docs/PRD.md)，包含模块划分、页面清单、领域模型、业务规则与技术选型。技术栈为 Vue 3 + TypeScript + FastAPI，开发阶段数据库使用 SQLite，生产部署切换 PostgreSQL 只改 `DATABASE_URL`。
 
-已完成：数据模型（18 张表）、库存引擎、种子数据、接口层（56 个资源路径、81 个接口，覆盖认证、档案、四类单据、库存、统计与驾驶舱）。前端页面正在按 PRD 清单接入真实接口。
+已完成：数据模型（18 张表）、库存引擎、种子数据、接口层（56 个资源路径、81 个接口）、前端页面（14 个页面接通真实接口，含登录、权限与驾驶舱）。
+
+当前可直接登录系统走完整业务动线：入库 → 项目领用出库 → 仓库间移库 → 盘点调账 → 库存与报表查看。
 
 ## 目录约定
 
 | 路径 | 用途 |
 | --- | --- |
 | `backend/` | FastAPI 服务：`app/models` 数据模型、`app/services` 库存引擎、`app/api` 接口层、`seed.py` 灌数、`smoke_test.py` 接口冒烟测试 |
-| `frontend/` | Vue 3 + Vite 前端 |
+| `frontend/src/api/` | 请求层：`http.ts` 统一鉴权与错误提示，`index.ts` 按业务域列出全部接口 |
+| `frontend/src/views/` | 页面：登录、驾驶舱、库存、单据、档案、统计、配置 |
+| `frontend/src/layouts/` | 应用骨架：顶栏 + 左侧导航，菜单由路由 `meta` 推导 |
+| `frontend/src/stores/` | `auth` 登录态、`meta` 字典与下拉缓存 |
 | `docs/PRD.md` | 需求文档：模块、页面、业务规则、技术框架 |
 | `docs/database-dictionary.md` | **数据库字典**：18 张表的字段中文含义、模块归属、关系、校验 SQL |
 | `docs/api-reference.md` | 接口说明：端点清单、入参出参、错误码、联调方式 |
@@ -92,7 +97,33 @@ npm run dev
 | `http://localhost:8000/api/health` | 健康检查，返回数据库连通状态与表数量 |
 | `http://localhost:8000/api/meta/tables` | 列出全部表与行数，建表后自检用 |
 
-默认账号 `admin / admin123`（由 `seed.py` 写入，投产前必须修改）。
+默认账号 `admin / admin123`（管理员，可维护档案与配置），另一个 `clerk / user123`（仓管员，只能开单与查询，档案页的新增按钮不可见）。两个账号都由 `seed.py` 写入，投产前必须修改。
+
+### 页面与接口对照
+
+改页面时按这张表定位文件与后端接口，不用在目录里翻。
+
+| 路由 | 页面 | 文件 | 主要接口 |
+| --- | --- | --- | --- |
+| `/login` | 登录 | `views/LoginView.vue` | `POST /auth/login` |
+| `/dashboard` | 驾驶舱 | `views/DashboardView.vue` | `GET /dashboard/overview` |
+| `/inventory` | 库存查询（明细 / 预警 / 流水） | `views/InventoryView.vue` | `GET /inventory`、`/summary`、`/alerts`、`/ledger` |
+| `/orders/inbound` | 入库单 | `views/orders/OrderView.vue`（`kind="inbound"`） | `/inbounds` 增删改查 + `/confirm`、`/void` |
+| `/orders/outbound` | 出库单 | 同上（`kind="outbound"`） | `/outbounds` 同上 |
+| `/orders/transfer` | 移库单 | 同上（`kind="transfer"`） | `/transfers` 同上 |
+| `/orders/stocktake` | 盘点单 | `views/orders/StocktakeView.vue` | `/stocktakes`、`/items`、`/confirm`、`/void` |
+| `/master/materials` | 材料档案 | `views/master/MaterialView.vue` | `/materials`、`/next-code`、`/status` |
+| `/master/warehouses` | 仓库档案 | `views/master/WarehouseView.vue` | `/warehouses`、`/status` |
+| `/master/projects` | 项目档案 | `views/master/ProjectView.vue` | `/projects`、`/materials`、`/usage` |
+| `/stats` | 统计报表 | `views/StatsView.vue` | `/stats/receipt-issue`、`/consumption`、`/project-usage` |
+| `/config/dicts` | 数据字典 | `views/config/DictView.vue` | `/dict/types`、`/dict/items` |
+| `/config/code-rules` | 编码规则 | `views/config/CodeRuleView.vue` | `/code-rules`、`/code-rules/{biz}/preview` |
+
+前端三条约定，加页面时照做即可：
+
+1. **请求只走 `src/api/index.ts`**，不在页面里直接写 URL。响应拦截器已经把 `data` 剥出来了，页面拿到的就是数据本体；失败自动弹提示，401 自动清理凭证回登录页，页面不写重复的错误处理。
+2. **下拉数据从 `useMetaStore()` 取**（`meta.warehouses`、`meta.options('inbound_type')`、`meta.label('unit', row.unit)`），不各自请求字典接口。字典改了之后调用 `meta.load(true)` 刷新缓存。
+3. **菜单跟着路由走**。新增页面只需在 `router/index.ts` 里加一条带 `meta.title / icon / group` 的子路由，左侧导航会自动出现，不用改布局组件。
 
 ### 接口层自检
 

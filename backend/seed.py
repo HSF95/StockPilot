@@ -200,6 +200,9 @@ def seed_project_plans(db, projects, materials) -> None:
 def seed_user(db) -> None:
     pwd = bcrypt.hashpw(b"admin123", bcrypt.gensalt(rounds=10)).decode()
     db.add(User(username="admin", password_hash=pwd, display_name="系统管理员", role="admin"))
+    # 普通仓管账号：业务单据可开可确认，但基础档案与配置只读，用于演示权限差异
+    clerk_pwd = bcrypt.hashpw(b"user123", bcrypt.gensalt(rounds=10)).decode()
+    db.add(User(username="clerk", password_hash=clerk_pwd, display_name="仓管员 李明", role="user"))
 
 
 def seed_orders(db, warehouses, materials, projects) -> None:
@@ -214,7 +217,7 @@ def seed_orders(db, warehouses, materials, projects) -> None:
                 warehouse_id=wh.id,
                 in_type=random.choice(["purchase", "purchase", "return", "surplus"]),
                 supplier=random.choice(SUPPLIERS),
-                created_by="系统初始化",
+                created_by=wh.manager,
                 remark="",
             )
             picked = random.sample(materials, random.randint(2, 3))
