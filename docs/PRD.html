@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>材料仓库管理系统 产品需求文档 (PRD)</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 16mm 14mm; }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --primary: #2563eb; --primary-light: #eff6ff; --text: #1a1a1a;
+    --muted: #555; --faint: #999; --border: #d1d5db; --row-stripe: #f9fafb;
+    --code-bg: #f8f9fb; --warn-bg: #fffbeb; --warn-border: #f59e0b;
+  }
+
+  body {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    font-size: 10pt; line-height: 1.65; color: var(--text);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  @media screen { body { background: #e8ecf1; padding: 6mm 0; } }
+
+  .doc {
+    max-width: 195mm; margin: 0 auto; background: #fff; padding: 14mm 16mm;
+  }
+  @media screen { .doc { box-shadow: 0 2px 12px rgba(0,0,0,.08); margin-bottom: 8mm; } }
+
+  /* 封面 */
+  .cover {
+    text-align: center; padding: 20mm 0 15mm;
+    border-bottom: 4px solid var(--primary); margin-bottom: 10mm;
+  }
+  .cover .badge {
+    display: inline-block; background: var(--primary); color: #fff;
+    font-size: 9pt; font-weight: 700; padding: 2px 14px; border-radius: 3px;
+    letter-spacing: 0.06em; margin-bottom: 5mm;
+  }
+  .cover h1 { font-size: 22pt; font-weight: 800; margin-bottom: 3mm; }
+  .cover .tagline { font-size: 11pt; color: var(--muted); max-width: 120mm; margin: 0 auto 5mm; }
+  .cover .meta { font-size: 9pt; color: var(--faint); }
+
+  /* 定位说明 */
+  .context-note {
+    background: var(--warn-bg); border-left: 4px solid var(--warn-border);
+    padding: 3mm 4mm; margin-bottom: 8mm; font-size: 9pt;
+    border-radius: 0 4px 4px 0;
+  }
+  .context-note strong { color: #92400e; }
+
+  /* 章节 */
+  .sec { margin-bottom: 8mm; page-break-inside: avoid; }
+  .sec h2 {
+    font-size: 13.5pt; font-weight: 700; color: var(--primary);
+    border-left: 4px solid var(--primary); padding-left: 7px; margin-bottom: 4mm;
+  }
+  .sec h3 { font-size: 11pt; font-weight: 700; margin: 4mm 0 2mm; }
+  .sec h4 { font-size: 10.5pt; font-weight: 700; color: var(--muted); margin: 3mm 0 1.5mm; }
+  .sec p { margin-bottom: 1.5mm; }
+  .sec ul, .sec ol { margin: 1mm 0 2mm; padding-left: 5mm; }
+  .sec li { margin-bottom: 1mm; }
+
+  /* 表格 */
+  table { width: 100%; border-collapse: collapse; margin: 2.5mm 0; }
+  th, td {
+    padding: 2mm 3mm; text-align: left; border: 1px solid var(--border);
+    font-size: 9.5pt; vertical-align: top;
+  }
+  th { background: #f1f5f9; font-weight: 700; font-size: 9pt; text-align: center; }
+  tr:nth-child(even) td { background: var(--row-stripe); }
+
+  /* 代码块 */
+  pre, code {
+    font-family: "SF Mono", "Fira Code", "Consolas", "Monaco", monospace;
+    font-size: 8.5pt; line-height: 1.5;
+  }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 4px; padding: 3mm 4mm; overflow-x: auto; margin: 2.5mm 0;
+    white-space: pre;
+  }
+  code { background: #f2f4f8; padding: 1px 4px; border-radius: 2px; font-size: 9pt; }
+
+  /* ASCII 架构图 */
+  pre.diagram {
+    background: #f5f7fa; font-size: 7.5pt; line-height: 1.35;
+    padding: 3mm 4mm; border: 1px solid #e2e8f0;
+  }
+
+  /* 功能详述卡片 */
+  .feat-card {
+    background: #fafbfc; border: 1px solid var(--border); border-radius: 5px;
+    padding: 3mm 4mm; margin-bottom: 3mm; page-break-inside: avoid;
+  }
+  .feat-card h4 { color: var(--primary); margin-bottom: 1.5mm; font-size: 11pt; }
+  .feat-card table { margin: 0; }
+  .feat-card table td:first-child {
+    font-weight: 600; white-space: nowrap; width: 22mm;
+    font-size: 9pt; color: var(--muted);
+  }
+  .feat-card table td { border: none; padding: 1.2mm 2mm; background: none; }
+  .feat-card table tr { border-bottom: 1px solid #eee; }
+  .feat-card table tr:last-child { border-bottom: none; }
+
+  /* 功能全景树 */
+  .tree {
+    background: #f8f9fb; border: 1px solid var(--border); border-radius: 4px;
+    padding: 3mm 4mm; font-family: monospace; font-size: 9pt;
+    line-height: 1.7; margin: 2mm 0; white-space: pre;
+  }
+
+  /* 用户故事 */
+  .story {
+    background: var(--primary-light); border: 1px solid #bfdbfe;
+    border-radius: 4px; padding: 2mm 4mm; margin: 2mm 0; font-size: 9.5pt;
+    font-style: italic;
+  }
+
+  /* 里程碑 */
+  .milestone {
+    background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 4px;
+    padding: 3mm 4mm; margin-bottom: 3mm;
+  }
+  .milestone h4 { color: #166534; margin-bottom: 1mm; }
+
+  /* 风险/边界行 */
+  .risk-row { display: flex; gap: 3mm; margin-bottom: 2mm; align-items: flex-start; }
+  .risk-row .risk-label { min-width: 36mm; font-weight: 600; font-size: 9.5pt; }
+
+  /* 附录 */
+  .appendix { background: #fefce8; border: 1px solid #fde68a; border-radius: 4px; padding: 4mm 5mm; }
+  .appendix h3 { color: #a16207; }
+
+  /* 打印 */
+  @media print {
+    body { background: #fff; }
+    .doc { box-shadow: none; padding: 12mm 14mm; max-width: 100%; }
+    .sec { page-break-inside: avoid; }
+    h2, h3, h4 { page-break-after: avoid; }
+    table, pre { page-break-inside: avoid; }
+    .feat-card { page-break-inside: avoid; }
+  }
+
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<div class="doc">
+
+<!-- ==================== 封面 ==================== -->
+<div class="cover">
+  <div class="badge">产品需求文档 · PRD</div>
+  <h1>材料仓库管理系统</h1>
+  <p class="tagline">以材料为主数据、以单据为唯一库存变动入口的仓储管理系统。打通入库、出库、移库、盘点与项目领用，让每一份材料的来源、位置与去向都能追溯到单据与流水。</p>
+  <p class="meta">版本：MVP v1 · 日期：2026-11 · 适用范围：一期建设与验收</p>
+</div>
+
+<!-- ==================== 定位说明 ==================== -->
+<div class="context-note">
+  <strong>文档定位</strong>：本文档是本系统开发、测试与验收的唯一依据。凡与本文档不一致的口头约定均无效；需求变更须回写本文档，并在决策日志中记录取舍理由。<br>
+  <strong>阅读提示</strong>：产品与管理层关注第 1、7、8 节；开发人员重点关注第 3、4、5 节；实施与测试人员关注第 3.3、6、9 节；边界争议看第 9 节。
+</div>
+
+<!-- ==================== 1. 产品概述 ==================== -->
+<div class="sec">
+  <h2>1. 产品概述</h2>
+
+  <h3>1.1 要解决的问题</h3>
+  <table>
+    <tr><th style="width:45%;">现状痛点</th><th>本系统的解法</th></tr>
+    <tr><td>依赖手工台账与分散的电子表格，账实不符，盘点出现的差异查不出是哪一步错了</td><td>所有库存变动以单据为唯一入口，每次变动写入不可修改的流水，差异可回溯到具体单据</td></tr>
+    <tr><td>只能统计某个仓库发出了多少料，说不清某个项目实际用了哪些材料、用了多少</td><td>出库强制绑定项目，材料清单累计领用量，形成以项目为主体的用料台账</td></tr>
+    <tr><td>同一材料在不同部门叫法不同，汇总统计靠人工核对</td><td>基础配置统一材料编码、计量单位与类别口径，编码由规则自动生成，不靠手工约定</td></tr>
+    <tr><td>缺料往往到开工时才暴露，补货来不及</td><td>维护安全库存，出库时实时校验可用量并给出差额，低库存材料单独预警</td></tr>
+    <tr><td>账目准确性依赖个别老员工的经验，人员一变动就断档</td><td>权限分层、操作留痕，单据记录创建人与确认时间，流水记录操作人</td></tr>
+  </table>
+
+  <h3>1.2 目标用户</h3>
+  <table>
+    <tr><th>用户角色</th><th>核心诉求</th><th>使用频率</th></tr>
+    <tr><td><strong>仓管员</strong>（主要用户）</td><td>完成日常入库、出库、移库与盘点作业，录得快、不出错</td><td>每日多次</td></tr>
+    <tr><td><strong>项目材料员</strong></td><td>按项目领料，掌握本项目已领数量与计划用量的偏差</td><td>每周数次</td></tr>
+    <tr><td><strong>项目经理</strong></td><td>查看本项目材料成本构成与领用进度</td><td>每周 1-2 次</td></tr>
+    <tr><td><strong>仓储主管</strong></td><td>掌握库存总量、分布与周转，组织盘点并追查差异</td><td>每日查看</td></tr>
+    <tr><td><strong>系统管理员</strong></td><td>维护材料、仓库、字典与编码规则，管理账号权限</td><td>低频，按需</td></tr>
+  </table>
+
+  <h3>1.3 产品愿景</h3>
+  <p>让每一次材料流动都有单据、有流水、有去向——仓库账目在任意时刻都能与实物对平，项目成本在任意时刻都能说清构成。为此本系统不做通用进销存，而是围绕「材料从哪来、放在哪、用到哪」这一条线索组织全部功能。</p>
+</div>
+
+<!-- ==================== 2. 用户故事与场景 ==================== -->
+<div class="sec">
+  <h2>2. 用户故事与使用场景</h2>
+
+  <h3>2.1 核心用户故事</h3>
+  <div class="story">作为 <strong>仓管员</strong>，我想要 <strong>到货当天就生成入库单并入账</strong>，以便 <strong>不必等到月底集中补录，减少漏记和错记</strong>。</div>
+  <div class="story">作为 <strong>项目材料员</strong>，我想要 <strong>出库时直接选择项目和材料清单</strong>，以便 <strong>一次领料填完，并被提示是否超出计划用量</strong>。</div>
+  <div class="story">作为 <strong>项目经理</strong>，我想要 <strong>看到本项目已领用材料的数量与金额</strong>，以便 <strong>在超支之前做出调整</strong>。</div>
+  <div class="story">作为 <strong>仓储主管</strong>，我想要 <strong>把材料从一个仓库调到另一个仓库而不影响总账</strong>，以便 <strong>应对现场临时调拨，且不把调拨混进消耗统计</strong>。</div>
+  <div class="story">作为 <strong>仓储主管</strong>，我想要 <strong>发起盘点后系统自动算出差异并能追到单据</strong>，以便 <strong>差异处理有据可依，而不是拍脑袋调账</strong>。</div>
+
+  <h3>2.2 场景一：到货入库</h3>
+  <ol>
+    <li>仓管员在<strong>材料档案</strong>中确认该材料已存在，若为新规格则先建档，系统按规则生成编码（如 <code>CL010001</code>）</li>
+    <li>进入<strong>新建入库单</strong>，选择收货仓库、入库类型（采购 / 退料 / 盘盈 / 其他），填写供应商</li>
+    <li>逐行添加材料，填写数量与单价，金额由系统自动计算</li>
+    <li>保存草稿时可以随时修改；确认时系统在同一事务内增加库存、写入入库流水、更新单据状态</li>
+    <li>需要更正时对已确认单据执行<strong>作废</strong>，系统反向生成冲正流水，库存回到作废前状态</li>
+  </ol>
+
+  <h3>2.3 场景二：项目领用出库</h3>
+  <ol>
+    <li>项目材料员选择出库仓库与<strong>所属项目</strong>，出库类型默认为「项目领用」</li>
+    <li>添加材料行时，系统实时显示该仓库的<strong>可用量</strong>，超出可用量的行不允许提交</li>
+    <li>若该材料在项目材料清单中有计划用量，提交前给出<strong>超计划提示</strong>，允许继续但记入项目用料分析</li>
+    <li>确认后库存减少、项目累计领用量增加、写入出库流水，三者同事务完成</li>
+    <li>项目经理在<strong>项目详情</strong>页看到本次领用记录与用料进度</li>
+  </ol>
+
+  <h3>2.4 场景三：仓库间移库</h3>
+  <ol>
+    <li>仓管员新建<strong>移库单</strong>，选择移出仓库与移入仓库，两个仓库不得相同（前端禁用同仓选项，服务端二次校验）</li>
+    <li>添加材料行时显示移出仓库的可用量，不足则整单拒绝，不做部分移库</li>
+    <li>确认后系统在<strong>同一事务</strong>内扣减移出仓库、增加移入仓库，并生成两条方向相反、单号相同的流水</li>
+    <li>全系统总库存不变，变化的只是材料的仓库分布；收发存报表中移库单独列示，<strong>不计入消耗</strong></li>
+  </ol>
+
+  <h3>2.5 场景四：月度盘点与差异处理</h3>
+  <ol>
+    <li>仓储主管选择仓库与盘点范围，发起盘点，系统<strong>冻结该范围内的账面数快照</strong></li>
+    <li>仓管员逐条录入实盘数，系统实时显示差异（实盘 − 账面）</li>
+    <li>盘点期间若发生出入库，差异仍以冻结快照为准计算，避免边盘边动导致永远对不平</li>
+    <li>确认盘点后，系统按差异生成调整流水，库存调整为实盘数，差异清单可追溯到具体盘点单</li>
+  </ol>
+</div>
+
+<!-- ==================== 3. 功能需求 ==================== -->
+<div class="sec">
+  <h2>3. 功能需求</h2>
+
+  <h3>3.1 功能全景</h3>
+  <div class="tree">材料仓库管理系统
+├── <strong>P0（一期核心）</strong>
+│   ├── 登录与权限（JWT + 路由守卫 + 接口校验）
+│   ├── 材料 / 仓库 / 项目档案
+│   ├── 数据字典与编码规则
+│   ├── 入库单全流程（草稿 → 确认 → 作废）
+│   ├── 出库单（绑定项目、可用量校验、超计划提示）
+│   ├── 移库单（双向变动、单事务原子性）
+│   ├── 库存查询与流水追溯
+│   ├── 盘点作业与差异调整
+│   ├── 收发存汇总
+│   └── 驾驶舱大屏
+│
+├── <strong>P1（增强体验）</strong>
+│   ├── 首页工作台（今日单据、待办、预警）
+│   ├── 低库存预警清单
+│   ├── 编码规则可视化配置与预览
+│   ├── 材料消耗排行 / 项目用料分析
+│   └── 单据与报表导出 Excel
+│
+├── <strong>P2（规模化）</strong>
+│   ├── 审批流（提交 → 审核 → 通过）
+│   ├── 多组织与多租户
+│   ├── 扫码枪 / RFID 对接
+│   └── 与 ERP、财务系统接口对接
+│
+└── <strong>本期明确不做</strong>
+    ├── 移动端 App（Web 端自适应即可）
+    ├── 移库在途状态与移库审批
+    ├── 称重设备等硬件对接
+    └── 供应商全生命周期管理（仅保留名称字段）</div>
+
+  <h3>3.2 P0 功能详述</h3>
+
+  <div class="feat-card">
+    <h4>F1：材料档案与基础配置</h4>
+    <table>
+      <tr><td>输入</td><td>材料名称、规格型号、计量单位、类别、安全库存；字典类型与字典项；编码规则前缀与流水长度</td></tr>
+      <tr><td>处理</td><td>材料编码按「类别码 + 流水」规则自动生成；单位与类别只能取自字典，不允许自由文本</td></tr>
+      <tr><td>输出</td><td>材料列表（按类别、状态筛选）、材料详情、字典维护页、编码规则预览</td></tr>
+      <tr><td>关键约束</td><td>材料只停用不物理删除（<code>status = 0</code>），保证历史流水与单据仍有关联对象；字典项修改不影响已生成单据的历史取值</td></tr>
+      <tr><td>验收标准</td><td>新建材料的编码符合规则且全库唯一；停用材料不再出现在新建单据的材料选择器中</td></tr>
+    </table>
+  </div>
+
+  <div class="feat-card">
+    <h4>F2：入库单</h4>
+    <table>
+      <tr><td>输入</td><td>收货仓库、入库类型（采购 / 退料 / 盘盈 / 其他）、供应商、材料行（材料、数量、单价）</td></tr>
+      <tr><td>处理</td><td>金额 = 数量 × 单价自动计算；保存草稿不占用库存；确认时同一事务内增加库存、写入入库流水、置单据为已确认</td></tr>
+      <tr><td>输出</td><td>入库单号（<code>RK</code> + 日期 + 流水）、单据详情、库存与流水同步更新</td></tr>
+      <tr><td>关键约束</td><td>草稿可改可删，已确认单据只能作废；作废时生成反向冲正流水，库存回退；已确认单据不可重复确认</td></tr>
+      <tr><td>验收标准</td><td>确认后库存增量与单据行合计一致；连续点击确认不产生二次入库</td></tr>
+    </table>
+  </div>
+
+  <div class="feat-card">
+    <h4>F3：项目领用出库</h4>
+    <table>
+      <tr><td>输入</td><td>出库仓库、出库类型（项目领用 / 报废 / 盘亏 / 其他）、所属项目、材料行</td></tr>
+      <tr><td>处理</td><td>确认前校验该仓库可用量；绑定项目后累加项目材料清单的累计领用量；超出计划用量时提示但不拦截</td></tr>
+      <tr><td>输出</td><td>出库单号（<code>CK</code> + 日期 + 流水）、项目用料累计、库存减少与出库流水</td></tr>
+      <tr><td>关键约束</td><td>出库类型为「项目领用」时必须选择项目，不允许空项目出库；可用量不足整单拒绝并提示差额</td></tr>
+      <tr><td>验收标准</td><td>出库后项目详情可见本次领用明细；可用量不足时单据无法提交，库存为负的情况在系统中不可能出现</td></tr>
+    </table>
+  </div>
+
+  <div class="feat-card">
+    <h4>F4：仓库间移库</h4>
+    <table>
+      <tr><td>输入</td><td>移出仓库、移入仓库、移库原因（取自字典）、材料行（材料、数量、单价）</td></tr>
+      <tr><td>处理</td><td>确认时在单事务内扣减移出仓库、增加移入仓库，生成 <code>TRANSFER_OUT</code> 与 <code>TRANSFER_IN</code> 两条同单号流水</td></tr>
+      <tr><td>输出</td><td>移库单号（<code>YK</code> + 日期 + 流水）、两侧库存同时变动、全系统总库存不变</td></tr>
+      <tr><td>关键约束</td><td>移出与移入仓库不得相同；移出仓库可用量不足时整单拒绝，两侧均不留痕迹；本期无在途状态、无审批流</td></tr>
+      <tr><td>验收标准</td><td>移库后移出减少量等于移入增加量；任一材料在全系统的总库存前后一致；任一步失败时两侧库存均无变动</td></tr>
+    </table>
+  </div>
+
+  <div class="feat-card">
+    <h4>F5：库存查询与流水追溯</h4>
+    <table>
+      <tr><td>输入</td><td>材料、仓库、类别、时间范围</td></tr>
+      <tr><td>处理</td><td>库存按「材料 × 仓库」二维聚合展示并给出合计；流水按单据号可一次查全一张单据产生的全部变动</td></tr>
+      <tr><td>输出</td><td>库存视图（数量、金额、合计）、流水列表（变动数量、变动后结存、来源单据、操作人）、低库存清单</td></tr>
+      <tr><td>关键约束</td><td>流水只增不改不删；库存数量必须恒等于该材料该仓库全部流水的变动累计值</td></tr>
+      <tr><td>验收标准</td><td>任取一条库存记录，其数量等于对应流水的 <code>qty_change</code> 之和；点开流水可跳到来源单据</td></tr>
+    </table>
+  </div>
+
+  <div class="feat-card">
+    <h4>F6：盘点与差异调整</h4>
+    <table>
+      <tr><td>输入</td><td>盘点仓库、盘点范围、逐条实盘数、差异原因</td></tr>
+      <tr><td>处理</td><td>发起时冻结账面数快照；差异 = 实盘 − 账面；确认后按差异生成 <code>ADJUST</code> 调整流水并更新库存</td></tr>
+      <tr><td>输出</td><td>盘点单号（<code>PD</code> + 日期 + 流水）、差异清单、调整后的库存与流水</td></tr>
+      <tr><td>关键约束</td><td>快照不随盘点期间的出入库变化；盘亏调整同样受「库存不为负」约束，不允许通过盘点把库存调成负数</td></tr>
+      <tr><td>验收标准</td><td>确认后库存等于实盘数；每一条差异都能追溯到具体盘点单与操作人</td></tr>
+    </table>
+  </div>
+
+  <div class="feat-card">
+    <h4>F7：统计报表与驾驶舱</h4>
+    <table>
+      <tr><td>输入</td><td>统计期间、仓库、项目、材料维度</td></tr>
+      <tr><td>处理</td><td>收发存按「期初 + 入库 − 出库 = 期末」计算，移库单列且不计入消耗；大屏每 30 秒轮询刷新</td></tr>
+      <tr><td>输出</td><td>收发存汇总表、材料消耗排行、项目用料分析、全屏驾驶舱（指标条 + 分布图 + 趋势图 + 预警）</td></tr>
+      <tr><td>关键约束</td><td>移库不得计入入库或消耗；大屏固定 1920×1080 设计，用等比缩放适配其他分辨率，不允许溢出与错位</td></tr>
+      <tr><td>验收标准</td><td>手工核算的收发存结果与系统一致；大屏在 1920×1080 下无溢出、无错位，刷新后数据不重复不丢失</td></tr>
+    </table>
+  </div>
+
+  <div class="feat-card">
+    <h4>F8：登录与权限</h4>
+    <table>
+      <tr><td>输入</td><td>账号与密码</td></tr>
+      <tr><td>处理</td><td>bcrypt 校验密码，签发有效期 8 小时的 JWT；前端路由守卫拦截，后端接口二次校验角色</td></tr>
+      <tr><td>输出</td><td>登录态、按角色渲染的菜单、越权访问的明确拒绝提示</td></tr>
+      <tr><td>关键约束</td><td>本版权限分两层：管理员可维护基础配置，普通用户只能操作业务单据；不做细粒度数据权限</td></tr>
+      <tr><td>验收标准</td><td>未登录访问业务页面跳转登录页；普通账号调用基础配置接口返回 403；令牌过期后自动跳转登录</td></tr>
+    </table>
+  </div>
+
+  <h3>3.3 页面清单</h3>
+  <p>优先级说明：P0 为一期必须交付，P1 列为二期规划，P2 本期不实现。共 23 个页面，其中 P0 18 个。</p>
+  <table>
+    <tr><th style="width:16%;">模块</th><th style="width:20%;">页面</th><th>核心功能</th><th style="width:8%;">优先级</th></tr>
+    <tr><td>登录</td><td>登录页</td><td>账号密码登录，JWT 签发</td><td>P0</td></tr>
+    <tr><td>驾驶舱</td><td>大屏页</td><td>全屏指标展示，自动轮询刷新</td><td>P0</td></tr>
+    <tr><td>工作台</td><td>首页</td><td>今日出入库数量、库存总量、待办单据、预警提示</td><td>P1</td></tr>
+    <tr><td>入库管理</td><td>入库单列表</td><td>分页查询，按仓库 / 类型 / 状态 / 日期筛选</td><td>P0</td></tr>
+    <tr><td>入库管理</td><td>新建入库单</td><td>选仓库、动态增删材料行、单价数量联动金额、存草稿或直接确认</td><td>P0</td></tr>
+    <tr><td>入库管理</td><td>入库单详情</td><td>查看明细、确认、作废</td><td>P0</td></tr>
+    <tr><td>出库管理</td><td>出库单列表</td><td>同入库，增加按项目筛选</td><td>P0</td></tr>
+    <tr><td>出库管理</td><td>新建出库单</td><td>选仓库与项目、加材料行、余额校验、超计划提示</td><td>P0</td></tr>
+    <tr><td>出库管理</td><td>出库单详情</td><td>查看明细、确认、作废</td><td>P0</td></tr>
+    <tr><td>移库管理</td><td>移库单列表</td><td>按移出仓库、移入仓库、状态、日期筛选</td><td>P0</td></tr>
+    <tr><td>移库管理</td><td>新建移库单</td><td>选移出与移入仓库、实时显示移出仓可用量、同仓校验</td><td>P0</td></tr>
+    <tr><td>移库管理</td><td>移库单详情</td><td>查看明细、确认（双向变动）、作废</td><td>P0</td></tr>
+    <tr><td>库存管理</td><td>库存查询</td><td>材料 × 仓库二维视图，按材料名 / 仓库 / 类别筛选，显示合计</td><td>P0</td></tr>
+    <tr><td>库存管理</td><td>库存流水</td><td>按材料或仓库追溯每次变动及来源单据</td><td>P0</td></tr>
+    <tr><td>库存管理</td><td>库存预警</td><td>低于安全库存的材料清单，一键跳转补货入库</td><td>P1</td></tr>
+    <tr><td>盘点管理</td><td>盘点单列表</td><td>查询、按状态筛选</td><td>P0</td></tr>
+    <tr><td>盘点管理</td><td>盘点作业</td><td>生成账面快照、录入实盘数、实时显示差异</td><td>P0</td></tr>
+    <tr><td>盘点管理</td><td>差异确认</td><td>汇总差异、确认后调整库存</td><td>P0</td></tr>
+    <tr><td>项目管理</td><td>项目列表</td><td>查询、新建、编辑、启停</td><td>P0</td></tr>
+    <tr><td>项目管理</td><td>项目详情</td><td>基本信息、材料清单、领用记录、用料进度</td><td>P0</td></tr>
+    <tr><td>仓库管理</td><td>仓库列表</td><td>查询、新建、编辑、启停</td><td>P0</td></tr>
+    <tr><td>基础配置</td><td>材料档案</td><td>列表、新建、编辑、启停、按类别筛选</td><td>P0</td></tr>
+    <tr><td>基础配置</td><td>数据字典</td><td>字典类型与字典项的增删改查</td><td>P0</td></tr>
+    <tr><td>基础配置</td><td>编码规则</td><td>各业务前缀、流水长度的配置与预览</td><td>P1</td></tr>
+    <tr><td>统计报表</td><td>收发存汇总</td><td>按期间统计期初、入库、出库、移库（单列不计消耗）、期末</td><td>P0</td></tr>
+    <tr><td>统计报表</td><td>材料消耗排行</td><td>按项目或按材料维度统计领用量与金额</td><td>P1</td></tr>
+    <tr><td>统计报表</td><td>项目用料分析</td><td>各项目的材料成本构成</td><td>P1</td></tr>
+  </table>
+  <p>页面数量多但形态少：列表、表单、详情只有三种。控制工作量的关键是<strong>先把三套模板做出来，其余页面全部基于模板填空</strong>，不做定制化布局。</p>
+
+  <h3>3.4 关键业务规则</h3>
+  <ol>
+    <li><strong>库存不为负</strong>：出库、移库、盘亏调整前校验目标仓库可用数量，不足则拒绝并提示差额。</li>
+    <li><strong>库存变动唯一入口</strong>：所有影响数量的操作统一调用 <code>StockService.change(material_id, warehouse_id, qty_change, biz_type, biz_no, operator)</code>，禁止在业务代码中直接更新库存表。</li>
+    <li><strong>事务一致性</strong>：单据确认、库存变动、流水写入必须在同一事务内完成，不允许出现「单据已确认但库存没变」的中间状态。</li>
+    <li><strong>幂等与作废</strong>：确认前校验单据状态，已确认不可重复确认；作废只允许对已确认单据执行，且必须反向生成冲正流水。</li>
+    <li><strong>单据状态机</strong>：<code>draft 草稿 → confirmed 已确认 → voided 已作废</code>。草稿不占用库存，确认才落地。</li>
+    <li><strong>快照原则</strong>：盘点开始时把账面数写入 <code>book_qty</code>，此后不随库存变动而变。</li>
+    <li><strong>软删除</strong>：材料、仓库、项目不做物理删除，只置 <code>status = 0</code>，避免历史流水失去关联对象。</li>
+    <li><strong>金额与数量精度</strong>：统一使用 <code>decimal(12,2)</code>，禁止使用浮点数参与计算与存储。</li>
+    <li><strong>单号唯一</strong>：由编码规则在服务端生成，数据库唯一索引兜底，冲突时重试一次；前端不生成任何编码。</li>
+    <li><strong>操作留痕</strong>：所有单据记录 <code>created_by</code> 与 <code>confirmed_at</code>，流水记录 <code>operator</code>。</li>
+    <li><strong>移库原子性</strong>：移出扣减、移入增加、两条流水写入在同一事务内完成，任一步失败整体回滚，不允许只动一侧。</li>
+    <li><strong>移库总量守恒</strong>：移库不改变任一材料在全系统的总库存，只改变仓库分布；收发存报表中移库单独列示，不计入消耗量。</li>
+    <li><strong>移库同仓校验</strong>：移出与移入仓库不得相同，前端禁用同仓选项，服务端二次校验。</li>
+    <li><strong>即时移库</strong>：本期移库确认即生效，两侧同时变动，不设「在途」状态，不涉及审批流。</li>
+  </ol>
+</div>
+
+<!-- ==================== 4. 技术架构 ==================== -->
+<div class="page-break"></div>
+
+<div class="sec">
+  <h2>4. 技术架构</h2>
+
+  <h3>4.1 系统架构图</h3>
+  <pre class="diagram">┌─ 浏览器（Vue 3 + TypeScript + Element Plus）
+│    · 业务页面：单据、档案、库存、盘点、统计
+│    · 共用模板：列表 / 表单 / 详情三套
+│    · ECharts：驾驶舱与报表图表
+│    · Pinia 登录态 + Axios 拦截器（token、错误提示）
+└──────────────┬─────────────────────────────────────────
+               │  HTTPS + JSON（JWT Bearer）
+               ▼
+┌─ Nginx
+│    · 前端静态资源托管
+│    · /api 反向代理到应用
+└──────────────┬─────────────────────────────────────────
+               ▼
+┌─ FastAPI 应用（Python 3.11）
+│    api/        路由层：material warehouse inbound outbound transfer
+│                inventory stocktake project dict auth stats
+│    services/   业务层：单据确认、库存计算、统计聚合
+│    schemas/    Pydantic v2 出入参与校验
+│    core/       配置、数据库会话、JWT 与安全
+│
+│    ┌──────────────────────────────────────────────────┐
+│    │  StockService.change()  ← 全系统唯一库存变动入口 │
+│    │  事务内：SELECT ... FOR UPDATE → 计算结存 →      │
+│    │  写 inventory → 写 stock_ledger                  │
+│    └──────────────────────────────────────────────────┘
+└──────────────┬─────────────────────────────────────────
+               │  SQLAlchemy 2.0（显式事务 + 行级锁）
+               ▼
+┌─ PostgreSQL 14+
+│    inventory       材料 × 仓库 账本，唯一约束 (material_id, warehouse_id)
+│    stock_ledger    库存流水，只增不改，统计的唯一数据源
+│    单据头 / 单据行   入库、出库、移库、盘点
+│    档案与配置        material · warehouse · project · dict · code_rule
+└──────────────────────────────────────────────────────</pre>
+
+  <h3>4.2 技术选型</h3>
+  <table>
+    <tr><th style="width:18%;">层级</th><th style="width:24%;">技术</th><th>选型理由</th></tr>
+    <tr><td>前端框架</td><td>Vue 3 + TypeScript + Vite</td><td>组件化清晰，构建快，团队上手成本低</td></tr>
+    <tr><td>UI 组件库</td><td>Element Plus</td><td>表格、表单、弹窗组件齐全，覆盖本系统九成页面形态</td></tr>
+    <tr><td>图表</td><td>ECharts 5</td><td>大屏与报表通用，配置化程度高</td></tr>
+    <tr><td>状态管理</td><td>Pinia</td><td>轻量，满足登录态与字典缓存需求</td></tr>
+    <tr><td>请求层</td><td>Axios + 统一拦截器</td><td>集中处理 token、超时与错误提示</td></tr>
+    <tr><td>后端框架</td><td>Python 3.11 + FastAPI</td><td>代码量小，自带 OpenAPI 文档，接口契约清晰</td></tr>
+    <tr><td>ORM</td><td>SQLAlchemy 2.0</td><td>模型清晰，事务与行锁控制直观</td></tr>
+    <tr><td>数据校验</td><td>Pydantic v2</td><td>与 FastAPI 天然配合，出入参即文档</td></tr>
+    <tr><td>数据库</td><td>PostgreSQL 14+</td><td>行级锁保证并发扣减正确，窗口函数支撑统计报表</td></tr>
+    <tr><td>认证</td><td>JWT + bcrypt</td><td>无状态，无需会话存储</td></tr>
+    <tr><td>部署</td><td>Docker Compose + Nginx + Uvicorn</td><td>单机可承载中小规模并发，后续可水平扩展</td></tr>
+  </table>
+  <p>数据库选型的依据不是数据量，而是本系统真正的技术矛盾——库存扣减。多个仓管员同时对同一材料同一仓库出入库时，<code>inventory</code> 的同一行必须串行化，否则会出现超卖或负库存。PostgreSQL 提供行级锁与 <code>SELECT ... FOR UPDATE</code>，可以在事务内锁住目标行再计算结存；而库级写锁的方案在并发写入时会退化为排队。开发阶段允许用 SQLite 起步以缩短环境搭建时间，但模型层须避免方言特有语法，上线前统一迁移到 PostgreSQL，迁移只需替换连接串与初始化脚本。</p>
+
+  <h3>4.3 关键设计约束</h3>
+  <ol>
+    <li><strong>库存只有一个写入口</strong>：<code>StockService.change()</code>，其余代码只读库存表。这条约束是账实一致的工程保证，代码审查时优先检查。</li>
+    <li><strong>单据确认是唯一落地时机</strong>：草稿不触碰库存，避免填一半的单据影响可用量计算。</li>
+    <li><strong>锁与计算顺序固定</strong>：同一事务内先按 <code>(material_id, warehouse_id)</code> 顺序加锁，再计算结存，防止死锁。</li>
+    <li><strong>流水与库存同事务</strong>：两者不允许分别写入，宁可整单失败也不留半条记录。</li>
+    <li><strong>前端三套模板复用</strong>：列表、表单、详情各一套，页面只填字段与列配置。</li>
+    <li><strong>大屏与后台分离</strong>：大屏只读接口，独立路由，不参与业务写操作。</li>
+    <li><strong>全部配置外置</strong>：数据库连接、密钥、端口通过环境变量注入，代码中不出现任何硬编码凭据。</li>
+  </ol>
+
+  <h3>4.4 备选方案</h3>
+  <p>若运维体系以 MySQL 为主，数据库可替换为 MySQL 8.0。需注意其默认为可重复读隔离级别，库存扣减依赖行锁时的加锁范围与 PostgreSQL 存在差异，须在并发场景下压测验证；统计报表所用窗口函数两者语法基本一致，迁移成本可控。若团队以 JavaScript 技术栈为主，后端可改为 Node.js + NestJS + Prisma，一种语言到底，代价是失去 Python 在数据处理与后续模型接入方面的便利。</p>
+</div>
+
+<!-- ==================== 5. 数据模型 ==================== -->
+<div class="sec">
+  <h2>5. 数据模型</h2>
+
+  <h3>5.1 核心实体关系</h3>
+  <pre class="diagram">material ─┬─< inventory >─┬─ warehouse
+          │   （材料×仓库 账本，唯一约束）
+          ├─< stock_ledger          库存流水（只增不改）
+          ├─< inbound_item  >─ inbound_order   ── warehouse
+          ├─< outbound_item >─ outbound_order  ── warehouse / project
+          ├─< transfer_item >─ transfer_order  ── 移出仓 / 移入仓
+          ├─< stocktake_item >─ stocktake      ── warehouse
+          └─< project_material >─ project      项目材料清单（计划用量 / 累计领用）
+
+dict_type ─< dict_item        数据字典：材料类别、计量单位、入库类型、出库类型
+code_rule                     编码规则：各业务前缀、日期格式、流水长度、当前序号</pre>
+  <p>关系上有三个要点。<strong>一是 inventory 是唯一的账本</strong>，它的 <code>(material_id, warehouse_id)</code> 唯一约束意味着一种材料在一个仓库只有一行，任何变动都在这一行上累加。<strong>二是 stock_ledger 是审计维度</strong>，与 inventory 的关系必须始终平衡：库存数量恒等于该材料该仓库全部流水的累计值。<strong>三是单据头与单据行分离</strong>，单据承载业务语义（谁、何时、为什么），行承载材料明细，两者一起确认。</p>
+
+  <h3>5.2 核心表字段（节选）</h3>
+  <pre><code>-- 材料：只停用不删除，保证历史流水有可关联对象
+material (
+  id            int PK,
+  code          varchar(32) UNIQUE,   -- 规则生成，如 CL010001
+  name          varchar(100),
+  spec          varchar(100),         -- 规格型号
+  unit          varchar(16),          -- 计量单位，取自字典
+  category_code varchar(32),          -- 材料类别，取自字典
+  safety_stock  decimal(12,2),        -- 安全库存，低于此值预警
+  status        tinyint               -- 1 启用 / 0 停用
+)
+
+-- 库存：系统账本，唯一约束保证一材料一仓一行
+inventory (
+  id           int PK,
+  material_id  int FK,
+  warehouse_id int FK,
+  qty          decimal(12,2),         -- 当前数量
+  updated_at   datetime,
+  UNIQUE (material_id, warehouse_id)
+)
+
+-- 流水：只增不改不删，统计与追溯的唯一数据源
+stock_ledger (
+  id           int PK,
+  material_id  int FK,
+  warehouse_id int FK,
+  biz_type     varchar(16),           -- IN / OUT / TRANSFER_OUT / TRANSFER_IN / ADJUST
+  biz_no       varchar(32),           -- 来源单据号，同单据的流水可一次查全
+  qty_change   decimal(12,2),         -- 正负号表示方向
+  qty_after    decimal(12,2),         -- 变动后结存，便于对账
+  operator     varchar(32),
+  created_at   datetime
+)
+
+-- 移库单：双仓库结构是它区别于其他单据的标志
+transfer_order (
+  id                int PK,
+  order_no          varchar(32) UNIQUE,  -- YK + yyyyMMdd + 流水
+  from_warehouse_id int FK,
+  to_warehouse_id   int FK,
+  reason            varchar(32),         -- 取自字典
+  status            varchar(16),         -- draft / confirmed / voided
+  created_by        varchar(32),
+  confirmed_at      datetime
+)</code></pre>
+
+  <h3>5.3 单据与配置表</h3>
+  <table>
+    <tr><th style="width:26%;">表</th><th>关键字段与说明</th></tr>
+    <tr><td>inbound_order / inbound_item</td><td>头：order_no、warehouse_id、in_type（采购 / 退料 / 盘盈 / 其他）、supplier、status、created_by、confirmed_at。行：material_id、qty、unit_price、amount</td></tr>
+    <tr><td>outbound_order / outbound_item</td><td>头：order_no、warehouse_id、out_type（项目领用 / 报废 / 盘亏 / 其他）、project_id、status、created_by、confirmed_at。行：material_id、qty、unit_price、amount</td></tr>
+    <tr><td>transfer_order / transfer_item</td><td>头：order_no、from_warehouse_id、to_warehouse_id、reason、status、created_by、confirmed_at。行：material_id、qty、unit_price、amount</td></tr>
+    <tr><td>stocktake / stocktake_item</td><td>头：order_no、warehouse_id、status、created_by、confirmed_at。行：material_id、book_qty（快照账面数）、actual_qty（实盘数）、diff_qty（差异）</td></tr>
+    <tr><td>project / project_material</td><td>项目：code、name、manager、start_date、end_date、status。清单：project_id、material_id、plan_qty（计划用量）、used_qty（累计领用）</td></tr>
+    <tr><td>dict_type / dict_item</td><td>字典类型：材料类别、计量单位、入库类型、出库类型、仓库类型。字典项：type_code、item_code、item_name、sort、status</td></tr>
+    <tr><td>code_rule</td><td>biz_type（material / warehouse / project / inbound / outbound / transfer / stocktake）、prefix、date_format、seq_length、current_seq</td></tr>
+  </table>
+
+  <h3>5.4 编码规则</h3>
+  <table>
+    <tr><th>业务</th><th>规则</th><th>示例</th></tr>
+    <tr><td>材料</td><td><code>CL</code> + 类别码 2 位 + 流水 4 位</td><td>CL010001</td></tr>
+    <tr><td>仓库</td><td><code>WH</code> + 流水 3 位</td><td>WH001</td></tr>
+    <tr><td>项目</td><td><code>PR</code> + 年份后两位 + 流水 3 位</td><td>PR26001</td></tr>
+    <tr><td>入库单</td><td><code>RK</code> + yyyyMMdd + 流水 3 位</td><td>RK20261119001</td></tr>
+    <tr><td>出库单</td><td><code>CK</code> + yyyyMMdd + 流水 3 位</td><td>CK20261119001</td></tr>
+    <tr><td>移库单</td><td><code>YK</code> + yyyyMMdd + 流水 3 位</td><td>YK20261119001</td></tr>
+    <tr><td>盘点单</td><td><code>PD</code> + yyyyMMdd + 流水 3 位</td><td>PD20261119001</td></tr>
+  </table>
+
+  <h3>5.5 工程目录</h3>
+  <pre><code>backend/
+  app/
+    api/          # 按模块拆路由：material, warehouse, inbound, outbound,
+                  # transfer, inventory, stocktake, project, dict, auth, stats
+    models/       # SQLAlchemy 模型
+    schemas/      # Pydantic 出入参
+    services/     # 业务逻辑，库存变动集中在此
+    core/         # 配置、数据库会话、安全
+    main.py
+  seed.py         # 基础数据与初始字典初始化脚本
+frontend/
+  src/
+    api/          # 接口封装，按模块分文件
+    views/        # inbound/ outbound/ inventory/ stocktake/ project/
+                  # warehouse/ setting/ stats/ dashboard/
+    components/   # 共用表格、表单、选择器
+    router/  stores/</code></pre>
+</div>
+
+<!-- ==================== 6. 非功能性需求 ==================== -->
+<div class="sec">
+  <h2>6. 非功能性需求</h2>
+
+  <h3>6.1 性能</h3>
+  <table>
+    <tr><th>指标</th><th style="width:22%;">目标值</th><th>测量方法</th></tr>
+    <tr><td>库存变动事务耗时</td><td>&lt; 200ms</td><td>服务端日志记录事务起止时间</td></tr>
+    <tr><td>列表与查询接口</td><td>&lt; 500ms（P95）</td><td>接入层日志，按日统计分位值</td></tr>
+    <tr><td>流水百万级时单材料追溯</td><td>&lt; 1s</td><td>压测环境造数后实测，依赖 (material_id, created_at) 索引</td></tr>
+    <tr><td>大屏首屏加载</td><td>&lt; 3s</td><td>浏览器 Performance 面板</td></tr>
+    <tr><td>大屏刷新频率</td><td>30s 轮询</td><td>观察连续 10 次刷新的数据一致性与耗时</td></tr>
+    <tr><td>并发扣减正确性</td><td>50 并发下零负库存</td><td>并发脚本对同一材料同一仓库同时出库，核对最终库存</td></tr>
+  </table>
+
+  <h3>6.2 安全与可靠性</h3>
+  <table>
+    <tr><th style="width:25%;">类别</th><th>要点</th></tr>
+    <tr><td>身份与令牌</td><td>密码 bcrypt 加盐存储；JWT 有效期 8 小时，过期自动跳转登录；前端不存储明文凭据</td></tr>
+    <tr><td>权限校验</td><td>前端路由守卫 + 后端接口二次校验，越权请求返回 403，不依赖前端隐藏菜单</td></tr>
+    <tr><td>配置与密钥</td><td>数据库连接、JWT 密钥通过环境变量注入，仓库中只保留示例配置且不含真实凭据</td></tr>
+    <tr><td>数据完整性</td><td>单据状态机 + 唯一约束 + 外键约束；流水只增不改；作废走反向冲正而非删除</td></tr>
+    <tr><td>可恢复性</td><td>数据库每日全量备份，保留 30 天；恢复流程须在试运行阶段实测一次</td></tr>
+    <tr><td>审计</td><td>单据留 created_by 与 confirmed_at，流水留 operator 与时间，日志保留操作轨迹</td></tr>
+    <tr><td>浏览器</td><td>Chrome 90+ / Edge 90+；不承诺兼容 IE 与老旧内核浏览器</td></tr>
+    <tr><td>大屏适配</td><td>以 1920×1080 为设计基准，等比缩放适配其他分辨率，不出现溢出与错位</td></tr>
+  </table>
+</div>
+
+<!-- ==================== 7. 开发计划与里程碑 ==================== -->
+<div class="page-break"></div>
+
+<div class="sec">
+  <h2>7. 开发计划与里程碑</h2>
+  <p>阶段按业务闭环切分，不按技术分层切分。这样每个阶段结束时系统都处于可用状态，可以先开放给部分仓管员试用，不必等全部功能完成才上线。</p>
+
+  <div class="milestone">
+    <h4>M1：主数据与入库 —— 「材料进得来，口径统一」</h4>
+    <p style="font-size:9pt;">登录与权限 | 材料与仓库档案 | 数据字典 | 编码规则 | 入库单全流程 | 库存联动与入库流水</p>
+  </div>
+
+  <div class="milestone">
+    <h4>M2：出库、移库与库存 —— 「出得去，移得动，查得清」</h4>
+    <p style="font-size:9pt;">项目档案与材料清单 | 出库单（绑定项目、可用量校验） | 移库单（双向变动） | 库存查询 | 库存流水 | 低库存预警</p>
+  </div>
+
+  <div class="milestone">
+    <h4>M3：盘点与分析 —— 「账实一致，管理可见」</h4>
+    <p style="font-size:9pt;">盘点作业与差异调整 | 收发存汇总 | 材料消耗与项目用料分析 | 驾驶舱大屏</p>
+  </div>
+
+  <div class="milestone">
+    <h4>M4：试运行与验收 —— 「真实数据跑通」</h4>
+    <p style="font-size:9pt;">基础数据初始化 | 历史数据导入 | 并发与异常场景测试 | 用户培训与操作手册 | 缺陷修复 | 验收</p>
+  </div>
+
+  <h3>7.1 人力配置</h3>
+  <table>
+    <tr><th style="width:22%;">角色</th><th style="width:12%;">建议人数</th><th>职责</th></tr>
+    <tr><td>后端开发</td><td>1-2</td><td>数据模型、库存引擎、单据与统计接口</td></tr>
+    <tr><td>前端开发</td><td>1-2</td><td>页面模板、业务页面、驾驶舱大屏</td></tr>
+    <tr><td>实施与数据</td><td>1</td><td>基础数据初始化、历史数据整理、权限配置、上线支持</td></tr>
+    <tr><td>测试与文档</td><td>1（可兼）</td><td>测试用例、验收组织、操作手册与培训材料</td></tr>
+  </table>
+  <p>建议周期：M1 与 M2 各不超过四周，M3 与 M4 合计四周，一期整体控制在三个月内。具体排期以项目计划为准。</p>
+
+  <h3>7.2 里程碑判定标准</h3>
+  <table>
+    <tr><th style="width:26%;">里程碑</th><th>判定标准</th></tr>
+    <tr><td>主数据就绪</td><td>材料、仓库、项目、字典完成初始录入，编码规则生效，新建材料编码全部符合规则</td></tr>
+    <tr><td>出入库闭环</td><td>真实业务单据可在系统中完整走完，库存与流水对平，作废可正确冲正</td></tr>
+    <tr><td>盘点试点</td><td>至少完成一次真实仓库盘点，差异全部可追溯到具体单据</td></tr>
+    <tr><td>验收上线</td><td>验收标准全部通过，操作手册交付，用户完成培训</td></tr>
+  </table>
+</div>
+
+<!-- ==================== 8. 成功指标与验收 ==================== -->
+<div class="sec">
+  <h2>8. 成功指标与验收标准</h2>
+
+  <h3>8.1 业务指标</h3>
+  <table>
+    <tr><th>指标</th><th style="width:22%;">目标</th><th>衡量方式</th></tr>
+    <tr><td>账实一致率</td><td>100%</td><td>盘点结果与系统库存比对，差异必须都能追溯到单据</td></tr>
+    <tr><td>库存与流水对平率</td><td>100%</td><td>抽样核对 inventory.qty 与流水累计值</td></tr>
+    <tr><td>项目用料可归集比例</td><td>&ge; 95%</td><td>出库单中绑定项目的金额占比</td></tr>
+    <tr><td>单据当日入账率</td><td>&ge; 90%</td><td>业务发生日与单据确认日一致的占比</td></tr>
+    <tr><td>盘点耗时</td><td>较手工方式下降 50%</td><td>同一仓库单次盘点的人时对比</td></tr>
+    <tr><td>并发扣减正确性</td><td>零负库存</td><td>并发测试与上线后抽查流水</td></tr>
+  </table>
+
+  <h3>8.2 功能验收清单</h3>
+  <ol>
+    <li>能完成一次完整闭环「建材料 → 建仓库 → 入库 → 建项目 → 出库 → 查库存 → 盘点」，各环节数据前后一致。</li>
+    <li>库存数量与流水累计值始终相等，任何操作后都能对平。</li>
+    <li>出库超出可用库存时，系统给出明确拒绝并提示差额，而不是产生负库存。</li>
+    <li>两人同时对同一材料同一仓库出库时，不出现负库存，其中一笔按可用量被拒绝并提示差额。</li>
+    <li>盘点确认后库存调整到位，差异可追溯到具体盘点单与操作人。</li>
+    <li>移库确认后移出仓库减少量与移入仓库增加量相等，全系统总库存不变。</li>
+    <li>移库单在移出仓库可用量不足时整单拒绝，两侧均无变动，不留下部分执行的数据。</li>
+    <li>作废已确认单据后，库存回退到确认前状态，且流水中有对应的冲正记录。</li>
+    <li>大屏在 1920×1080 下无溢出、无错位，每 30 秒刷新且数据一致。</li>
+    <li>按部署文档可在标准服务器环境完成部署，配置项通过环境变量注入，无需修改代码。</li>
+  </ol>
+</div>
+
+<!-- ==================== 9. 风险与边界 ==================== -->
+<div class="sec">
+  <h2>9. 风险与边界</h2>
+
+  <h3>9.1 技术风险</h3>
+  <table>
+    <tr><th style="width:26%;">风险</th><th style="width:28%;">影响</th><th>缓解策略</th></tr>
+    <tr><td>并发扣减导致超卖</td><td>库存为负，账目直接失真</td><td>行级锁 + 单事务 + 库存唯一写入口；上线前做 50 并发压测</td></tr>
+    <tr><td>库存与流水不一致</td><td>无法对账，追溯断裂</td><td>两者同事务写入；提供对账脚本定期核验</td></tr>
+    <tr><td>统计查询随数据增长变慢</td><td>报表与大屏卡顿</td><td>按 (material_id, created_at) 建索引；大屏只查聚合结果缓存</td></tr>
+    <tr><td>盘点期间仍有出入库</td><td>差异算不准，盘点点数失真</td><td>冻结账面快照，差异以快照为准计算</td></tr>
+    <tr><td>初始数据质量差</td><td>上线后账目混乱，用户不信任系统</td><td>实施阶段做数据清洗与双人核对，先小范围试点</td></tr>
+    <tr><td>操作习惯与线下流程不符</td><td>用户抵触，回到手工台账</td><td>单据页面按现有纸质单据布局；培训与试运行并行</td></tr>
+  </table>
+
+  <h3>9.2 明确不做（Out of Scope）</h3>
+  <table>
+    <tr><th style="width:38%;">项目</th><th>原因</th></tr>
+    <tr><td>多组织、多租户</td><td>一期为单组织部署，多租户会显著增加权限与数据隔离复杂度</td></tr>
+    <tr><td>移库审批流与在途状态</td><td>一期为即时移库，确认即两侧变动；审批会引入状态机与待办页面</td></tr>
+    <tr><td>条码枪、RFID、称重设备对接</td><td>硬件型号未统一，接口对接成本高于收益</td></tr>
+    <tr><td>与财务系统、ERP 接口对接</td><td>一期聚焦仓内闭环，对外接口列入二期</td></tr>
+    <tr><td>供应商全生命周期管理</td><td>仅保留名称字段，评价与准入不属于仓储范围</td></tr>
+    <tr><td>移动端 App</td><td>Web 端自适应可覆盖现场场景，独立 App 维护成本过高</td></tr>
+    <tr><td>多级审批流</td><td>一期单级确认，出库即生效</td></tr>
+    <tr><td>有限元、成本核算等财务级测算</td><td>属专业系统范畴，本系统只提供数据基础</td></tr>
+  </table>
+</div>
+
+<!-- ==================== 10. 附录 ==================== -->
+<div class="sec appendix">
+  <h2>10. 附录</h2>
+
+  <h3>10.1 待确认事项</h3>
+  <table>
+    <tr><th style="width:8%;">编号</th><th style="width:46%;">事项</th><th>影响</th></tr>
+    <tr><td>Q1</td><td>「项目配置」是否包含材料计划用量，还是仅做项目档案</td><td>决定 project_material 表是否保留；不保留则该表与超计划提示一并取消</td></tr>
+    <tr><td>Q2</td><td>初始数据规模（材料条数、历史单据量）</td><td>决定数据导入方案、索引策略与大屏展示效果</td></tr>
+    <tr><td>Q3</td><td>是否需要审批流（提交 → 审核 → 通过）</td><td>一期建议单级确认；若加审批需增加状态机与待办页面</td></tr>
+    <tr><td>Q4</td><td>登录是否需要区分角色权限</td><td>一期为两层简化权限；若需细化到数据级，工作量显著增加</td></tr>
+  </table>
+  <p><strong>已确认事项：</strong>多仓库移库纳入一期范围，采用独立移库单与双向流水实现，不做在途状态与审批流。</p>
+
+  <h3>10.2 术语表</h3>
+  <table>
+    <tr><th style="width:22%;">术语</th><th>含义</th></tr>
+    <tr><td>材料</td><td>本系统的管理主体，具有唯一编码、计量单位与类别</td></tr>
+    <tr><td>库存</td><td>某一材料在某一仓库的当前数量，由 inventory 表承载</td></tr>
+    <tr><td>流水</td><td>一次库存变动的记录，只增不改，是追溯与统计的依据</td></tr>
+    <tr><td>单据</td><td>入库单、出库单、移库单、盘点单的统称，是库存变动的唯一触发方式</td></tr>
+    <tr><td>可用量</td><td>当前库存中可被本次操作使用的数量，出库与移库前必须校验</td></tr>
+    <tr><td>账面快照</td><td>盘点发起瞬间冻结的库存数量，用于计算差异</td></tr>
+    <tr><td>冲正</td><td>作废单据时生成的反向流水，使库存回到变动前状态</td></tr>
+    <tr><td>收发存</td><td>按期间统计「期初 + 入库 − 出库 = 期末」的汇总报表</td></tr>
+  </table>
+
+  <h3>10.3 修订记录</h3>
+  <table>
+    <tr><th style="width:14%;">版本</th><th style="width:20%;">日期</th><th>说明</th></tr>
+    <tr><td>v0.1</td><td>2026-11</td><td>初稿，覆盖入库、出库、库存、盘点、统计与基础配置</td></tr>
+    <tr><td>v0.2</td><td>2026-11</td><td>新增仓库间移库功能，独立单据与双向流水；补充移库原子性与总量守恒规则；验收标准增至 10 条；按标准 PRD 模板重组章节</td></tr>
+  </table>
+</div>
+
+<!-- ====== 尾注 ====== -->
+<div style="text-align:center; font-size:8pt; color:var(--faint); margin-top:10mm; padding-top:3mm; border-top:1px solid var(--border);">
+  材料仓库管理系统 · 产品需求文档 v0.2 · 内部资料
+</div>
+
+</div><!-- /.doc -->
+
+</body>
+</html>
