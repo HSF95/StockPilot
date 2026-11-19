@@ -1,27 +1,29 @@
-# AI 编程实训营 · 小组项目
+# 材料仓库管理系统
 
-四人小组在三天内协同完成的项目仓库。
+面向工程与生产场景的材料出入库、库存、盘点与用量分析系统。以材料为主数据，所有库存变动以单据为唯一入口，材料从入库到项目领用形成可追溯台账。
 
 ## 当前状态
 
-题目已定：材料仓库管理系统。需求文档见 [docs/PRD.md](docs/PRD.md)，技术栈为 Vue 3 + FastAPI + SQLite。
+需求文档见 [docs/PRD.md](docs/PRD.md)，包含模块划分、页面清单、领域模型、业务规则与技术选型。技术栈为 Vue 3 + TypeScript + FastAPI + PostgreSQL。
 
 ## 目录约定
 
 | 路径 | 用途 |
 | --- | --- |
-| `src/` | 源代码（按题目确定技术栈后建立） |
+| `src/` | 源代码 |
 | `docs/PRD.md` | 需求文档：模块、页面、业务规则、技术框架 |
 | `docs/team.md` | 成员与角色分工 |
-| `docs/plan.md` | 三天计划与里程碑 |
+| `docs/plan.md` | 分期计划与里程碑 |
 | `docs/decision-log.md` | 技术决策记录，避免重复讨论 |
 | `README.md` | 项目说明，对外唯一入口 |
 
 ## 环境要求
 
 - Git 2.30 及以上
-- 代码编辑器：VS Code 或 Cursor
-- 技术栈相关依赖：待题目确定后补充
+- Node.js 20 及以上
+- Python 3.11 及以上
+- PostgreSQL 14 及以上（开发阶段可用 SQLite 起步）
+- pandoc 3.x（仅文档转换需要）
 
 ## 仓库地址
 
@@ -31,42 +33,41 @@
 
 ## 快速开始
 
-组员首次上手，按顺序执行三条命令即可：
-
 ```bash
 # 1. 克隆（需已配置 SSH 密钥，且已被邀请为协作者）
 git clone git@github.com:HSF95/ai-camp-project.git
 cd ai-camp-project
 
-# 2. 确认提交身份，用真实姓名，便于追溯
+# 2. 确认提交身份，使用真实姓名，便于追溯
 git config user.name "你的姓名"
 git config user.email "你的邮箱"
 
-# 3. 从最新 main 开自己的工作分支
+# 3. 从最新 main 开工作分支
 git switch -c feature/你的拼音名-任务名
 ```
+
+若克隆时报 `Repository not found`，通常是未被邀请为协作者，而非网络问题。若推送时报 `Connection reset`，将 `~/.ssh/config` 中的 `github.com` 指向 `ssh.github.com` 的 443 端口。
 
 ## 协作方式
 
 详见 [CONTRIBUTING.md](CONTRIBUTING.md)。核心约定三条：
 
 1. `main` 分支始终保持可运行，任何人不得直接向 `main` 推送。
-2. 每人使用 `feature/xxx` 短分支，当天完成当天合并，分支存活不超过 24 小时。
+2. 使用 `feature/xxx` 短分支，分支存活不超过两天，做不完就拆小先合一部分。
 3. 所有合并走 Pull Request，至少一人 Review 通过后合入。
 
-## 三天节奏
+## 开发流程
 
-| 时间 | 目标 |
-| --- | --- |
-| 第一天上午 | 确定题目与范围，拆分任务，搭建可运行的最小骨架 |
-| 第一天下午 | 打通主链路，晚间完成第一次合并 |
-| 第二天 | 功能开发与联调，持续小步合并 |
-| 第三天上午 | 收口：补齐文档、修复缺陷、冻结功能 |
-| 第三天下午 | 演示准备与最终提交 |
+1. 从最新 `main` 拉取并开分支。
+2. 本地开发与自测，提交信息遵循 `feat/fix/docs/refactor` 约定。
+3. 推送分支并发起 PR，写清改动、原因与验证方式。
+4. Review 通过后 Squash 合并，删除远端分支。
+
+分期计划与里程碑见 [docs/plan.md](docs/plan.md) 与 PRD 第十节。
 
 ## 文档转换
 
-Markdown 转 Word（用于分享给组员编辑）：
+Markdown 转 Word（用于分享给他人编辑）：
 
 ```bash
 python scripts/md2docx.py docs/PRD.md
@@ -82,4 +83,4 @@ winget install --id JohnMacFarlane.Pandoc
 
 ## 许可
 
-内部培训用途，未授权不得外传。
+内部使用，未经授权不得外传。
