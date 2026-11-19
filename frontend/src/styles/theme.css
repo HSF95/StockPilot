@@ -1,0 +1,154 @@
+/* 依据 docs/ui-style.md 与《诚泰软件设计规范 1.0》定义的设计令牌。
+   覆盖 Element Plus 变量即可让组件库整体对齐规范，不逐组件改样式。 */
+
+:root {
+  /* 主题色：单色配色，常规 / 悬浮 / 点击 / 不可用 */
+  --ct-primary: #2975f9;
+  --ct-primary-hover: #5491fa;
+  --ct-primary-active: #1756d4;
+  --ct-primary-disabled: #a9c8fd;
+  --ct-primary-light: #eaf1fe;
+
+  /* 情感色 */
+  --ct-success: #00ac03;
+  --ct-success-bg: rgba(0, 172, 3, 0.08);
+  --ct-warning: #ed9600;
+  --ct-warning-bg: rgba(237, 150, 0, 0.08);
+  --ct-danger: #e21d1d;
+  --ct-danger-bg: rgba(226, 29, 29, 0.08);
+
+  /* 中性色 */
+  --ct-text-1: #262626;
+  --ct-text-2: #595959;
+  --ct-text-3: #8c8c8c;
+  --ct-text-4: #bfbfbf;
+
+  /* 背景与描边 */
+  --ct-bg-page: #f8f9fb;
+  --ct-bg-block: #f0f0f0;
+  --ct-border: rgba(0, 0, 0, 0.15);
+  --ct-split: rgba(0, 0, 0, 0.06);
+
+  /* 尺寸 */
+  --ct-radius: 8px;
+  --ct-radius-sm: 4px;
+  --ct-header-h: 56px;
+  --ct-sider-w: 256px;
+  --ct-gap: 16px;
+  --ct-pad: 24px;
+
+  /* Element Plus 映射 */
+  --el-color-primary: #2975f9;
+  --el-color-primary-light-3: #5491fa;
+  --el-color-primary-light-5: #94bbfb;
+  --el-color-primary-light-7: #c4d8fd;
+  --el-color-primary-light-8: #d9e6fe;
+  --el-color-primary-light-9: #eaf1fe;
+  --el-color-primary-dark-2: #1756d4;
+  --el-color-success: #00ac03;
+  --el-color-warning: #ed9600;
+  --el-color-danger: #e21d1d;
+  --el-color-error: #e21d1d;
+  --el-text-color-primary: #262626;
+  --el-text-color-regular: #595959;
+  --el-text-color-secondary: #8c8c8c;
+  --el-text-color-placeholder: #bfbfbf;
+  --el-text-color-disabled: #bfbfbf;
+  --el-border-color: rgba(0, 0, 0, 0.15);
+  --el-border-color-light: rgba(0, 0, 0, 0.06);
+  --el-border-color-lighter: rgba(0, 0, 0, 0.06);
+  --el-border-color-extra-light: rgba(0, 0, 0, 0.04);
+  --el-bg-color-page: #f8f9fb;
+  --el-bg-color: #ffffff;
+  --el-fill-color-blank: #ffffff;
+  --el-fill-color-light: #f8f9fb;
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 4px;
+  --el-font-family: -apple-system, "PingFang SC", "Source Han Sans SC",
+    "Microsoft YaHei", sans-serif;
+  --el-font-size-base: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--el-font-family);
+  font-size: 14px;
+  color: var(--ct-text-1);
+  background: var(--ct-bg-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 表格与单据号使用等宽数字，避免列内跳动 */
+.ct-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 页面骨架：顶部栏固定、内容区自适应滚动 */
+.ct-page {
+  min-height: 100%;
+  background: var(--ct-bg-page);
+}
+
+.ct-header {
+  height: var(--ct-header-h);
+  display: flex;
+  align-items: center;
+  padding: 0 var(--ct-pad);
+  background: #fff;
+  border-bottom: 0.5px solid var(--ct-split);
+}
+
+.ct-body {
+  padding: var(--ct-pad);
+}
+
+.ct-card {
+  background: #fff;
+  border: 0.5px solid var(--ct-split);
+  border-radius: var(--ct-radius);
+}
+
+.ct-card-title {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ct-text-1);
+}
+
+/* 状态标签：仅表达状态，不承担操作 */
+.ct-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--ct-radius-sm);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.ct-tag--success {
+  color: var(--ct-success);
+  background: var(--ct-success-bg);
+}
+
+.ct-tag--warning {
+  color: var(--ct-warning);
+  background: var(--ct-warning-bg);
+}
+
+.ct-tag--danger {
+  color: var(--ct-danger);
+  background: var(--ct-danger-bg);
+}
+
+.ct-tag--muted {
+  color: var(--ct-text-3);
+  background: var(--ct-split);
+}

@@ -12,6 +12,7 @@
 | --- | --- |
 | `src/` | 源代码 |
 | `docs/PRD.md` | 需求文档：模块、页面、业务规则、技术框架 |
+| `docs/ui-style.md` | 界面样式规范：色彩、字体、栅格、组件与 Element Plus 变量映射 |
 | `docs/collaboration.md` | 协作总纲：角色、环境、Git 流程、每日节奏、演示方案 |
 | `docs/github-onboarding.md` | GitHub 上手教程：注册、配环境、提交、PR、合并全流程 |
 | `docs/env-setup.md` | 开发环境搭建：空白机器装机清单、数据库配置、局域网联调 |
