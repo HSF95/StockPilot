@@ -34,8 +34,12 @@
   --ct-radius-sm: 4px;
   --ct-header-h: 56px;
   --ct-sider-w: 256px;
-  --ct-gap: 16px;
-  --ct-pad: 24px;
+  --ct-gap: 12px;
+  --ct-pad: 20px;
+  --ct-card-pad: 16px;
+  --ct-row-h: 40px;
+  --ct-row-h-head: 36px;
+  --ct-cell-pad: 12px;
 
   /* Element Plus 映射 */
   --el-color-primary: #2975f9;
@@ -118,10 +122,69 @@ body {
   border-radius: var(--ct-radius);
 }
 
+.ct-card--pad {
+  padding: var(--ct-card-pad);
+}
+
 .ct-card-title {
   font-size: 16px;
   font-weight: 500;
   color: var(--ct-text-1);
+}
+
+/* 左侧导航：竖向两级，选中态同时用底色与左侧竖条标记 */
+.ct-sider {
+  width: var(--ct-sider-w);
+  flex: none;
+  background: #fff;
+  border-right: 0.5px solid var(--ct-split);
+  padding-top: 8px;
+}
+
+.ct-menu-group {
+  font-size: 12px;
+  color: var(--ct-text-4);
+  padding: 0 20px;
+  margin: 8px 0 4px;
+}
+
+.ct-menu-item,
+.ct-menu-sub {
+  display: flex;
+  align-items: center;
+  color: var(--ct-text-2);
+  cursor: pointer;
+}
+
+.ct-menu-item {
+  height: 40px;
+  padding: 0 20px;
+  font-size: 14px;
+}
+
+.ct-menu-sub {
+  height: 32px;
+  padding: 0 20px 0 40px;
+  font-size: 13px;
+  color: var(--ct-text-3);
+}
+
+.ct-menu-item:hover,
+.ct-menu-sub:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.ct-menu-item.is-active {
+  color: var(--ct-primary);
+  font-weight: 500;
+  background: rgba(41, 117, 249, 0.1);
+  border-left: 2px solid var(--ct-primary);
+  padding-left: 18px;
+}
+
+.ct-menu-item .ct-menu-arrow {
+  margin-left: auto;
+  color: var(--ct-text-4);
 }
 
 /* 状态标签：仅表达状态，不承担操作 */
