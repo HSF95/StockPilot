@@ -12,6 +12,7 @@
 | --- | --- |
 | `src/` | 源代码 |
 | `docs/PRD.md` | 需求文档：模块、页面、业务规则、技术框架 |
+| `docs/collaboration.md` | 协作总纲：角色、环境、Git 流程、每日节奏、演示方案 |
 | `docs/github-onboarding.md` | GitHub 上手教程：注册、配环境、提交、PR、合并全流程 |
 | `docs/env-setup.md` | 开发环境搭建：空白机器装机清单、数据库配置、局域网联调 |
 | `docs/team.md` | 成员与角色分工 |
@@ -35,7 +36,9 @@
 
 ## 快速开始
 
-**第一次使用 GitHub 的成员，请先阅读 [docs/github-onboarding.md](docs/github-onboarding.md)**，从注册账号、安装配置到发起 PR 有完整步骤与报错对照。
+**开工前请先读 [docs/collaboration.md](docs/collaboration.md)**，其中定义了角色分工、环境策略、Git 流程与每日节奏，是团队协作的总纲。
+
+**第一次使用 GitHub 的成员，请接着阅读 [docs/github-onboarding.md](docs/github-onboarding.md)**，从注册账号、安装配置到发起 PR 有完整步骤与报错对照。
 
 ```bash
 # 1. 克隆（需已配置 SSH 密钥，且已被邀请为协作者）
