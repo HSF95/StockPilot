@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 审稿人 - 产品需求文档 (PRD)</title>
+<style>
+  :root {
+    --bg: #f8f9fb;
+    --card-bg: #ffffff;
+    --text: #1a1a2e;
+    --text-secondary: #555;
+    --border: #e2e8f0;
+    --accent: #6c5ce7;
+    --accent-light: #a29bfe;
+    --accent-bg: #f0edff;
+    --tag-bg: #eef2ff;
+    --tag-text: #4f46e5;
+    --code-bg: #1e1e2e;
+    --code-fg: #cdd6f4;
+    --table-stripe: #f8f9fb;
+    --green: #10b981;
+    --red: #ef4444;
+    --orange: #f59e0b;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    padding: 0;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, #6c5ce7 0%, #4c3fd9 100%);
+    color: #fff;
+    padding: 48px 32px 40px;
+    text-align: center;
+  }
+  .header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+  }
+  .header .subtitle {
+    font-size: 1.05rem;
+    opacity: 0.85;
+    max-width: 720px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+  .header .badges {
+    margin-top: 16px;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .header .badge {
+    background: rgba(255,255,255,0.18);
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+  }
+
+  /* ── Container ── */
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    margin-bottom: 28px;
+  }
+
+  /* ── Headings ── */
+  h2 {
+    font-size: 1.45rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--accent-light);
+    color: var(--accent);
+  }
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 28px 0 14px;
+    color: #2d2d44;
+  }
+  h3:first-child { margin-top: 0; }
+  h4 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 18px 0 8px;
+  }
+
+  /* ── Blockquote ── */
+  blockquote {
+    background: #fffbe6;
+    border-left: 4px solid var(--orange);
+    padding: 14px 18px;
+    margin: 20px 0;
+    border-radius: 0 8px 8px 0;
+    font-size: 0.93rem;
+    color: #6b5e20;
+  }
+  blockquote p { margin: 4px 0; }
+  blockquote strong { color: #8b6914; }
+
+  /* ── Tables ── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 0.92rem;
+  }
+  th, td {
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--accent-bg);
+    font-weight: 600;
+    color: #4c3fd9;
+    white-space: nowrap;
+  }
+  tr:nth-child(even) td { background: var(--table-stripe); }
+  td:first-child { font-weight: 500; }
+
+  /* ── Code blocks ── */
+  pre {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    padding: 20px 24px;
+    border-radius: 10px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: "JetBrains Mono", "Fira Code", "SF Mono", monospace;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    white-space: pre;
+  }
+  code {
+    background: #f1f5f9;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: "JetBrains Mono", "Fira Code", "SF Mono", monospace;
+    font-size: 0.85em;
+  }
+  pre code {
+    background: transparent;
+    padding: 0;
+    font-size: inherit;
+  }
+
+  /* ── ASCII diagrams ── */
+  .ascii-box {
+    font-family: "JetBrains Mono", "Fira Code", "SF Mono", monospace;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    white-space: pre;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+    overflow-x: auto;
+    margin: 16px 0;
+  }
+
+  /* ── Lists ── */
+  ul, ol { padding-left: 22px; margin: 10px 0; }
+  li { margin: 5px 0; }
+  ul.tree {
+    list-style: none;
+    padding-left: 0;
+  }
+  ul.tree li { padding-left: 20px; position: relative; }
+  ul.tree li::before {
+    content: "├──";
+    position: absolute;
+    left: 0;
+    color: var(--accent-light);
+    font-family: monospace;
+  }
+  ul.tree li:last-child::before { content: "└──"; }
+
+  /* ── Tags ── */
+  .tag {
+    display: inline-block;
+    background: var(--tag-bg);
+    color: var(--tag-text);
+    padding: 1px 10px;
+    border-radius: 12px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    margin: 0 4px 4px 0;
+  }
+  .tag.p0 { background: #fef2f2; color: #dc2626; }
+  .tag.p1 { background: #fffbeb; color: #d97706; }
+  .tag.p2 { background: #f0fdf4; color: #16a34a; }
+
+  /* ── HR ── */
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 32px 0;
+  }
+
+  /* ── Flow steps ── */
+  .flow-step {
+    display: flex;
+    gap: 14px;
+    margin: 14px 0;
+    align-items: flex-start;
+  }
+  .flow-step .step-num {
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .flow-step .step-body { flex: 1; }
+  .flow-step .step-title { font-weight: 600; }
+
+  /* ── Feature table ── */
+  .feat-table td:first-child,
+  .feat-table td:nth-child(2) { white-space: nowrap; }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    .header { padding: 32px 16px 28px; }
+    .header h1 { font-size: 1.4rem; }
+    .card { padding: 20px 16px; }
+    table { font-size: 0.8rem; }
+    th, td { padding: 6px 8px; }
+    .ascii-box { font-size: 0.65rem; padding: 12px; }
+  }
+
+  @media print {
+    body { background: #fff; }
+    .header { background: var(--accent) !important; -webkit-print-color-adjust: exact; }
+    .card { break-inside: avoid; border-color: #ccc; }
+    table { font-size: 0.78rem; }
+    pre, .ascii-box { white-space: pre-wrap; word-break: break-all; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════════ HEADER ════════════════ -->
+<div class="header">
+  <h1>AI 审稿人</h1>
+  <p class="subtitle">
+    产品需求文档 (PRD) &mdash; 基于 LLM 的学术论文预审 SaaS 平台
+  </p>
+  <div class="badges">
+    <span class="badge">SaaS</span>
+    <span class="badge">AI / LLM</span>
+    <span class="badge">MVP</span>
+    <span class="badge">FastAPI + React</span>
+    <span class="badge">Module 1 样例</span>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- ── 文档说明 ── -->
+<div class="card">
+  <blockquote>
+    <p><strong>文档定位：</strong>本 PRD 是 AI 编程实训营 Module 1 的第二份样例文档，展示如何为 SaaS 类 AI 产品编写结构化需求文档。与 MedKit PRD（教育训练工具）不同，本文档聚焦于面向研究者的 SaaS 产品，强调计费系统、多模型路由、异步任务处理和用户账户管理等生产级要素。</p>
+    <p><strong>阅读建议：</strong>PM 关注 1-3 节（商业逻辑与用户场景），架构师关注 4-5 节（技术架构与数据模型），开发者关注 5-7 节（数据模型、非功能需求、里程碑）。</p>
+  </blockquote>
+</div>
+
+<!-- ════════════════ 1. 产品概述 ════════════════ -->
+<div class="card">
+<h2>1. 产品概述</h2>
+
+<h3>1.1 一句话定义</h3>
+<p>AI 审稿人是基于 LLM 的<strong>学术论文预审 SaaS 平台</strong>，研究者在正式投稿前上传论文，即可获得多维度质量评分、结构化审稿报告、期刊/会议匹配推荐和接收概率预测。</p>
+
+<h3>1.2 要解决的问题</h3>
+<table>
+  <tr><th>现状痛点</th><th>AI 审稿人的解法</th></tr>
+  <tr><td>同行评审周期 4-12 周，反馈极度滞后</td><td>2 分钟内生成结构化审稿报告</td></tr>
+  <tr><td>投稿前不知道自己论文的真实水平</td><td>6 维度量化评分 + 具体改进建议</td></tr>
+  <tr><td>选刊/选会依赖导师经验，信息不对称</td><td>AI 基于论文内容做期刊/会议匹配</td></tr>
+  <tr><td>反复拒稿-修改-重投，时间成本极高</td><td>投稿前预判接收概率，减少盲目投稿</td></tr>
+  <tr><td>年轻研究者缺乏高质量审稿反馈渠道</td><td>24/7 可用，低成本获取专业级反馈</td></tr>
+</table>
+
+<h3>1.3 目标用户</h3>
+<table>
+  <tr><th>用户角色</th><th>核心诉求</th><th>付费意愿</th></tr>
+  <tr><td><strong>博士生</strong>（核心用户）</td><td>投稿前论文质量检查、选刊指导</td><td>中（个人付费）</td></tr>
+  <tr><td><strong>博士后/青年教师</strong></td><td>快速迭代论文、多目标投稿策略</td><td>中高（课题组经费）</td></tr>
+  <tr><td><strong>研究实验室</strong></td><td>批量论文质量控制、新人写作培训</td><td>高（机构付费）</td></tr>
+  <tr><td><strong>期刊/会议编辑</strong></td><td>初审辅助、审稿人分配参考</td><td>高（B2B 场景）</td></tr>
+</table>
+
+<h3>1.4 产品愿景</h3>
+<p>成为科研工作者投稿前的"第一审稿人"，让每一篇论文在正式提交前都经过 AI 预审。</p>
+
+<h3>1.5 产品定位边界</h3>
+<p><strong>本文档定义的是 MVP（最小可行产品）阶段的需求。</strong> MVP 的核心目标是验证"AI 审稿意见对研究者有实际价值"这一关键假设。</p>
+<p>明确声明：</p>
+<ul>
+  <li>AI 审稿人<strong>不是</strong>官方同行评审的替代品</li>
+  <li>评分和预测<strong>仅供决策参考</strong>，不承担投稿结果责任</li>
+  <li>用户论文数据<strong>严格保密</strong>，不用于模型训练</li>
+</ul>
+</div>
+
+<!-- ════════════════ 2. 用户故事与核心场景 ════════════════ -->
+<div class="card">
+<h2>2. 用户故事与核心场景</h2>
+
+<h3>2.1 核心用户故事</h3>
+
+<div style="background:var(--accent-bg);border-radius:8px;padding:14px 18px;margin:12px 0;">
+  <p style="margin:0;"><strong>作为</strong> 一名计算机科学博士生，<br>
+  <strong>我想要</strong> 在投稿 NeurIPS 之前上传我的论文并获取质量评分和审稿意见，<br>
+  <strong>以便</strong> 在正式提交前修复论文中的弱点和疏漏。</p>
+</div>
+
+<div style="background:var(--accent-bg);border-radius:8px;padding:14px 18px;margin:12px 0;">
+  <p style="margin:0;"><strong>作为</strong> 一名博士后研究员，<br>
+  <strong>我想要</strong> 看到我的论文适合投稿哪些期刊/会议及其接收概率，<br>
+  <strong>以便</strong> 制定最高效的投稿策略，避免在低匹配度期刊上浪费时间。</p>
+</div>
+
+<div style="background:var(--accent-bg);border-radius:8px;padding:14px 18px;margin:12px 0;">
+  <p style="margin:0;"><strong>作为</strong> 一名实验室负责人，<br>
+  <strong>我想要</strong> 让组里学生在提交论文前先经过 AI 审稿，<br>
+  <strong>以便</strong> 统一提升论文质量，减少低级错误。</p>
+</div>
+
+<h3>2.2 核心使用流程</h3>
+<div class="ascii-box">
+┌─────────────────────────────────────────────────────────┐
+│ Step 1: 注册/登录                                          │
+│ 邮箱注册 → Supabase Auth 验证 → 进入控制台                    │
+├─────────────────────────────────────────────────────────┤
+│ Step 2: 上传论文                                            │
+│ 拖拽 PDF → 前端校验（格式/大小/页数）→ 上传至 Supabase Storage  │
+├─────────────────────────────────────────────────────────┤
+│ Step 3: 选择审稿配置                                        │
+│ 选择审稿语言（中文/English）→ 选择目标期刊/会议（可选）         │
+├─────────────────────────────────────────────────────────┤
+│ Step 4: 后台处理（异步）                                     │
+│ PDF 解析 → LLM 多维度评分 → 报告生成 → 期刊匹配 → 概率预测     │
+│ 用户可关闭页面，稍后查看结果                                  │
+├─────────────────────────────────────────────────────────┤
+│ Step 5: 查看审稿报告                                        │
+│ 仪表盘展示：总分 + 各维度雷达图 + 结构化评语 + 匹配推荐          │
+│ 支持下载 PDF 报告                                           │
+├─────────────────────────────────────────────────────────┤
+│ Step 6: 迭代（可选）                                         │
+│ 修改论文 → 再次上传 → 对比两次评分变化                        │
+└─────────────────────────────────────────────────────────┘
+</div>
+
+<h3>2.3 典型使用场景</h3>
+
+<h4>场景 A：个人研究者投稿前自查</h4>
+<ol>
+  <li>博士生小王完成了 CV 方向的论文</li>
+  <li>他想投 CVPR，但不确定论文质量是否达标</li>
+  <li>他上传论文到 AI 审稿人，选择"CS → Computer Vision → CVPR"</li>
+  <li>2 分钟后获得：总分 72/100，Novelty 偏低(58)，建议补充对比实验</li>
+  <li>根据反馈增加了 3 组实验、改写了 Related Work</li>
+  <li>再次上传，分数提升至 81/100</li>
+</ol>
+
+<h4>场景 B：实验室批量使用</h4>
+<ol>
+  <li>实验室购买了团队版（月付制），导师将 6 名学生加入团队</li>
+  <li>每次组会前，学生上传即将投稿的论文进行 AI 预审</li>
+  <li>导师在仪表盘查看所有学生的审稿报告，标注需重点讨论的论文</li>
+  <li>组会围绕 AI 审稿意见展开讨论，效率比之前提升了约 40%</li>
+</ol>
+</div>
+
+<!-- ════════════════ 3. 功能需求 ════════════════ -->
+<div class="card">
+<h2>3. 功能需求</h2>
+
+<h3>3.1 功能全景</h3>
+<div class="ascii-box">
+AI 审稿人 MVP
+├── <span class="tag p0">P0</span> MVP 核心，Sprint 1-3
+│   ├── 用户注册/登录（邮箱 + Supabase Auth）
+│   ├── PDF 论文上传
+│   ├── 论文解析（标题、摘要、章节提取）
+│   ├── 多维度质量评分（6 个维度）
+│   ├── 结构化审稿报告生成
+│   ├── 报告仪表盘展示
+│   └── 使用次数限制（每人每月 5 次免费）
+│
+├── <span class="tag p1">P1</span> 增强体验，Sprint 4-5
+│   ├── 期刊/会议匹配推荐
+│   ├── 接收概率预测
+│   ├── 多模型选择（GPT-4o / Gemini）
+│   ├── 审稿语言选择（中文 / English）
+│   ├── 审稿历史列表
+│   ├── 异步后台处理（Arq + Redis）
+│   └── 计费系统接入
+│
+├── <span class="tag p2">P2</span> 规模化迭代
+│   ├── 多维度雷达图可视化（Recharts）
+│   ├── 团队账户（实验室批量管理）
+│   ├── 论文修改前后对比
+│   ├── 参考文献检查
+│   ├── API 接口开放
+│   ├── PDF 审稿报告下载
+│   └── 企业定制部署
+│
+└── <span style="color:#94a3b8">本期明确不做</span>
+    ├── 实时协作审稿
+    ├── 论文翻译
+    ├── 查重检测
+    ├── 投稿系统对接
+    └── 移动端 App
+</div>
+
+<h3>3.2 P0 功能详述</h3>
+
+<h4>F1：用户注册与登录</h4>
+<table class="feat-table">
+  <tr><th>属性</th><th>描述</th></tr>
+  <tr><td><strong>方式</strong></td><td>邮箱 + 密码注册，Supabase Auth 托管</td></tr>
+  <tr><td><strong>验证</strong></td><td>注册后发送验证邮件，未验证用户限制功能</td></tr>
+  <tr><td><strong>登录态</strong></td><td>JWT Token，前端使用 Supabase Client SDK 管理</td></tr>
+  <tr><td><strong>安全要求</strong></td><td>密码长度 ≥ 8 位，含字母和数字</td></tr>
+  <tr><td><strong>验收标准</strong></td><td>注册→验证→登录→上传论文 全链路可用</td></tr>
+</table>
+
+<h4>F2：PDF 论文上传</h4>
+<table class="feat-table">
+  <tr><th>属性</th><th>描述</th></tr>
+  <tr><td><strong>格式限制</strong></td><td>仅 PDF，大小 ≤ 20MB，页数 ≤ 50 页</td></tr>
+  <tr><td><strong>上传方式</strong></td><td>拖拽上传 + 点击选择</td></tr>
+  <tr><td><strong>存储</strong></td><td>Supabase Storage，按用户隔离</td></tr>
+  <tr><td><strong>前端校验</strong></td><td>文件类型、大小在浏览器端即时校验</td></tr>
+  <tr><td><strong>验收标准</strong></td><td>上传成功率 ≥ 99%，非 PDF 文件被拦截并提示</td></tr>
+</table>
+
+<h4>F3：论文内容解析</h4>
+<table class="feat-table">
+  <tr><th>属性</th><th>描述</th></tr>
+  <tr><td><strong>解析目标</strong></td><td>标题、作者、摘要、章节标题与正文、参考文献列表</td></tr>
+  <tr><td><strong>解析方法</strong></td><td>PyPDF2/pdfplumber 文本提取 + LLM 结构化分段</td></tr>
+  <tr><td><strong>处理方式</strong></td><td>异步任务（Arq + Redis），不阻塞 API 响应</td></tr>
+  <tr><td><strong>异常处理</strong></td><td>扫描版 PDF（纯图片）提示用户手动输入；加密 PDF 拒绝并提示</td></tr>
+  <tr><td><strong>验收标准</strong></td><td>标准 LaTeX/Word 导出 PDF 解析准确率 ≥ 95%</td></tr>
+</table>
+
+<h4>F4：多维度质量评分</h4>
+<table class="feat-table">
+  <tr><th>属性</th><th>描述</th></tr>
+  <tr><td><strong>评估维度</strong></td><td>
+    1. Novelty（新颖性）<br>
+    2. Technical Rigor（技术严谨性）<br>
+    3. Experimental Validity（实验有效性）<br>
+    4. Writing Quality（写作质量）<br>
+    5. Reproducibility（可复现性）<br>
+    6. Ethical Risk（伦理风险）
+  </td></tr>
+  <tr><td><strong>评分方式</strong></td><td>每个维度 0-100 分，加权计算总分</td></tr>
+  <tr><td><strong>评估模型</strong></td><td>GPT-4o 或 Gemini Pro（用户可选）</td></tr>
+  <tr><td><strong>Prompt 策略</strong></td><td>多步结构化提示 + 一致性校验（防止幻觉）</td></tr>
+  <tr><td><strong>验收标准</strong></td><td>评分与人类审稿人评分方向一致（Pilot 测试相关性 ≥ 0.6）</td></tr>
+</table>
+
+<h4>F5：结构化审稿报告</h4>
+<table class="feat-table">
+  <tr><th>属性</th><th>描述</th></tr>
+  <tr><td><strong>报告结构</strong></td><td>
+    1. Overall Assessment（总体评价）<br>
+    2. Strengths（优势）<br>
+    3. Weaknesses（不足）<br>
+    4. Methodological Risks（方法论风险）<br>
+    5. Presentation Issues（表达问题）<br>
+    6. Improvement Suggestions（改进建议）
+  </td></tr>
+  <tr><td><strong>语言</strong></td><td>支持中文和英文</td></tr>
+  <tr><td><strong>格式</strong></td><td>Markdown 格式，前端渲染为富文本</td></tr>
+  <tr><td><strong>验收标准</strong></td><td>每份报告包含上述 6 个章节，不可有空缺</td></tr>
+</table>
+
+<h4>F6：仪表盘展示</h4>
+<table class="feat-table">
+  <tr><th>属性</th><th>描述</th></tr>
+  <tr><td><strong>展示内容</strong></td><td>总分（大数字）+ 各维度分数（进度条）+ 审稿报告全文</td></tr>
+  <tr><td><strong>图表</strong></td><td>P2 阶段增加 Recharts 雷达图</td></tr>
+  <tr><td><strong>响应式</strong></td><td>桌面端完整布局，暂不做移动端适配</td></tr>
+  <tr><td><strong>验收标准</strong></td><td>所有评分数据正确展示，报告可完整阅读</td></tr>
+</table>
+</div>
+
+<!-- ════════════════ 4. 技术架构 ════════════════ -->
+<div class="card">
+<h2>4. 技术架构</h2>
+
+<h3>4.1 系统架构图</h3>
+<div class="ascii-box">
+┌──────────────────────────────────────────────────────────────┐
+│                    用户浏览器 (React 18)                       │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────┐ │
+│  │ 登录/注册 │  │ 论文上传  │  │ 仪表盘   │  │ 历史记录     │ │
+│  │          │  │          │  │ 评分报告  │  │              │ │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────────┘ │
+│                     │  HTTPS                                   │
+└─────────────────────┼────────────────────────────────────────┘
+                      │
+┌─────────────────────┼────────────────────────────────────────┐
+│              Render.com 部署                                   │
+│  ┌──────────────────┴──────────────────────────────────────┐ │
+│  │                FastAPI 后端                               │ │
+│  │  ┌──────────┐  ┌──────────┐  ┌────────────────────────┐ │ │
+│  │  │ Auth     │  │ PDF      │  │ Review Engine           │ │ │
+│  │  │ 验证 JWT  │  │ 上传/解析 │  │ (Prompt Orchestrator) │ │ │
+│  │  └──────────┘  └──────────┘  └───────────┬────────────┘ │ │
+│  │                                          │               │ │
+│  │  ┌──────────┐  ┌──────────┐             │               │ │
+│  │  │ Venue    │  │ Score    │             │               │ │
+│  │  │ Matcher  │  │ Predictor│             │               │ │
+│  │  └──────────┘  └──────────┘             │               │ │
+│  └──────────────────────────────────────────┼──────────────┘ │
+│                                             │                 │
+│                      ┌──────────────────────┴─────────────┐  │
+│                      │         Arq Worker (后台任务)        │  │
+│                      │  PDF解析 → LLM评分 → 报告生成        │  │
+│                      │  ┌─────────────────────────────┐    │  │
+│                      │  │         Redis                │    │  │
+│                      │  │      任务队列 + 缓存          │    │  │
+│                      │  └─────────────────────────────┘    │  │
+│                      └────────────────────────────────────┘  │
+└──────────────────────────────────────────────────────────────┘
+                      │
+┌─────────────────────┼────────────────────────────────────────┐
+│                Supabase 云服务                                 │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────────┐   │
+│  │ Auth         │  │ PostgreSQL   │  │ Storage          │   │
+│  │ 用户认证      │  │ 数据存储      │  │ PDF 文件存储      │   │
+│  └──────────────┘  └──────────────┘  └──────────────────┘   │
+└──────────────────────────────────────────────────────────────┘
+                      │
+┌─────────────────────┼────────────────────────────────────────┐
+│                  AI 模型服务                                   │
+│  ┌──────────────────┐  ┌──────────────────┐                  │
+│  │ OpenAI GPT-4o    │  │ Google Gemini    │                  │
+│  │ 论文评分/报告生成  │  │ 论文评分/报告生成  │                  │
+│  └──────────────────┘  └──────────────────┘                  │
+└──────────────────────────────────────────────────────────────┘
+</div>
+
+<h3>4.2 技术选型</h3>
+<table>
+  <tr><th>层级</th><th>技术</th><th>选型理由</th></tr>
+  <tr><td>前端框架</td><td>React 18 + Vite + TypeScript</td><td>生态成熟，Vite 开发体验佳</td></tr>
+  <tr><td>样式方案</td><td>Tailwind CSS</td><td>原子化 CSS，快速构建响应式 UI</td></tr>
+  <tr><td>图表库</td><td>Recharts (P2)</td><td>React 原生图表，雷达图支持好</td></tr>
+  <tr><td>后端框架</td><td>FastAPI (Python 3.10+)</td><td>异步高性能，自动 OpenAPI 文档</td></tr>
+  <tr><td>任务队列</td><td>Arq + Redis</td><td>Python 原生异步队列，无需 Celery 复杂度</td></tr>
+  <tr><td>数据库/Auth/存储</td><td>Supabase</td><td>一站式后端服务，减少 DevOps 投入</td></tr>
+  <tr><td>AI 引擎</td><td>OpenAI GPT-4o + Google Gemini</td><td>双模型冗余，用户可按需选择</td></tr>
+  <tr><td>PDF 解析</td><td>PyPDF2 / pdfplumber</td><td>轻量纯 Python 方案</td></tr>
+  <tr><td>部署</td><td>Render.com (IaC Blueprint)</td><td>自动化部署，零运维</td></tr>
+  <tr><td>包管理</td><td>Poetry (后端) / npm (前端)</td><td>各自生态的标准工具</td></tr>
+</table>
+
+<h3>4.3 核心数据流</h3>
+<h4>论文审稿流程（异步）</h4>
+<div class="ascii-box">
+用户上传 PDF
+  │
+  ▼
+FastAPI 接收 → 校验 → 存入 Supabase Storage → 创建 review 记录 (status=queued)
+  │
+  ▼
+推送任务到 Redis 队列
+  │
+  ▼
+Arq Worker 取任务
+  ├─ Step 1: 从 Storage 下载 PDF
+  ├─ Step 2: PDF 文本提取与分段
+  ├─ Step 3: 调用 LLM (GPT-4o / Gemini) 逐维度评分
+  ├─ Step 4: LLM 生成结构化审稿报告
+  ├─ Step 5: 期刊/会议匹配计算
+  ├─ Step 6: 接收概率预测
+  └─ Step 7: 结果写入 Supabase PostgreSQL (status=completed)
+  │
+  ▼
+前端轮询/WebSocket 通知任务完成
+  │
+  ▼
+仪表盘展示审稿结果
+</div>
+
+<h3>4.4 多模型路由策略</h3>
+<table>
+  <tr><th>场景</th><th>推荐模型</th><th>原因</th></tr>
+  <tr><td>中文论文审稿</td><td>Gemini Pro</td><td>中文理解能力更强</td></tr>
+  <tr><td>英文论文审稿</td><td>GPT-4o</td><td>学术英文文本质量更高</td></tr>
+  <tr><td>长论文 (30+ 页)</td><td>Gemini 2.0 Flash</td><td>长上下文窗口，成本更低</td></tr>
+  <tr><td>深度分析报告</td><td>GPT-4o</td><td>结构化推理能力更强</td></tr>
+  <tr><td>免费额度用尽后</td><td>任一可用模型</td><td>降级策略不做硬性绑定</td></tr>
+</table>
+</div>
+
+<!-- ════════════════ 5. 数据模型 ════════════════ -->
+<div class="card">
+<h2>5. 数据模型</h2>
+
+<h3>5.1 核心实体</h3>
+<pre><code># 用户（由 Supabase Auth 管理，此处为业务扩展）
+class UserProfile:
+    id: UUID
+    email: str
+    display_name: str | None
+    institution: str | None
+    free_reviews_remaining: int = 5  # 每月免费次数
+    is_paid: bool = False
+    created_at: datetime
+
+# 论文审稿记录
+class Review:
+    id: UUID
+    user_id: UUID
+    paper_title: str
+    paper_abstract: str          # 提取的摘要
+    paper_text: str              # 全文文本（脱敏后存储）
+    file_size_bytes: int
+    page_count: int
+    language: "zh" | "en"        # 审稿报告语言
+    model_used: "gpt-4o" | "gemini-pro"
+    status: "queued" | "parsing" | "reviewing" | "completed" | "failed"
+    created_at: datetime
+    completed_at: datetime | None
+
+# 评分结果（JSON，存为 JSONB 列）
+class Scores:
+    novelty: int                  # 0-100
+    technical_rigor: int          # 0-100
+    experimental_validity: int    # 0-100
+    writing_quality: int          # 0-100
+    reproducibility: int          # 0-100
+    ethical_risk: int             # 0-100 (得分高=风险低)
+    overall: float                # 加权总分
+
+# 审稿报告
+class ReviewReport:
+    review_id: UUID
+    overall_assessment: str
+    strengths: list[str]
+    weaknesses: list[str]
+    methodological_risks: list[str]
+    presentation_issues: list[str]
+    improvement_suggestions: list[str]
+    raw_markdown: str             # 完整报告 Markdown
+
+# 期刊/会议匹配
+class VenueMatch:
+    review_id: UUID
+    venue_name: str               # 期刊/会议名称
+    venue_type: "journal" | "conference"
+    match_score: float            # 匹配度 0-1
+    acceptance_probability: float  # 预测接收概率 0-100%
+    reasoning: str                # 匹配原因说明
+
+# 使用记录（计费基础）
+class UsageRecord:
+    id: UUID
+    user_id: UUID
+    review_id: UUID
+    tokens_input: int
+    tokens_output: int
+    model_used: str
+    cost_cents: int               # 成本（美分）
+    is_free_usage: bool           # 是否使用免费额度
+    created_at: datetime</code></pre>
+
+<h3>5.2 Supabase 数据库表设计</h3>
+<pre><code>-- 用户扩展（Auth 表由 Supabase 管理）
+CREATE TABLE user_profiles (
+  id UUID PRIMARY KEY REFERENCES auth.users(id),
+  display_name TEXT,
+  institution TEXT,
+  free_reviews_remaining INTEGER DEFAULT 5,
+  is_paid BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 审稿记录
+CREATE TABLE reviews (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES auth.users(id) NOT NULL,
+  paper_title TEXT,
+  paper_abstract TEXT,
+  paper_text TEXT,
+  file_path TEXT,
+  status TEXT DEFAULT 'queued',
+  language TEXT DEFAULT 'en',
+  model_used TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  completed_at TIMESTAMPTZ
+);
+
+-- 评分结果（JSONB 灵活存储）
+CREATE TABLE scores (
+  review_id UUID PRIMARY KEY REFERENCES reviews(id),
+  dimensions JSONB NOT NULL,
+  overall FLOAT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 审稿报告
+CREATE TABLE review_reports (
+  review_id UUID PRIMARY KEY REFERENCES reviews(id),
+  content JSONB NOT NULL,
+  raw_markdown TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 期刊推荐
+CREATE TABLE venue_matches (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  review_id UUID REFERENCES reviews(id) NOT NULL,
+  venue_name TEXT NOT NULL,
+  match_score FLOAT NOT NULL,
+  acceptance_probability FLOAT,
+  reasoning TEXT
+);</code></pre>
+</div>
+
+<!-- ════════════════ 6. 非功能性需求 ════════════════ -->
+<div class="card">
+<h2>6. 非功能性需求</h2>
+
+<h3>6.1 性能</h3>
+<table>
+  <tr><th>指标</th><th>目标值</th><th>测量方法</th></tr>
+  <tr><td>论文分析延迟 (P95)</td><td>&lt; 2 分钟</td><td>Arq Worker 任务耗时日志</td></tr>
+  <tr><td>API 响应时间 (P95)</td><td>&lt; 500ms</td><td>FastAPI 中间件</td></tr>
+  <tr><td>首屏加载时间</td><td>&lt; 3s (LCP)</td><td>Lighthouse</td></tr>
+  <tr><td>PDF 上传成功率</td><td>≥ 99%</td><td>服务端日志</td></tr>
+</table>
+
+<h3>6.2 可用性</h3>
+<ul>
+  <li>浏览器兼容：Chrome 90+、Firefox 90+、Safari 15+、Edge 90+</li>
+  <li>英语 + 中文界面（审稿报告语言可选）</li>
+  <li>上传失败有明确错误提示和重试引导</li>
+  <li>服务异常时展示降级页面，不显示技术错误栈</li>
+</ul>
+
+<h3>6.3 安全性</h3>
+<table>
+  <tr><th>要求</th><th>实现方式</th></tr>
+  <tr><td>用户认证</td><td>Supabase Auth JWT，前端 Automatic Token Refresh</td></tr>
+  <tr><td>用户数据隔离</td><td>Row Level Security (RLS)，用户只能读取自己的 review</td></tr>
+  <tr><td>论文文件安全</td><td>Supabase Storage 私有 Bucket，签名 URL 访问</td></tr>
+  <tr><td>API 密钥保护</td><td>所有 LLM API Key 仅在服务端使用，通过环境变量注入</td></tr>
+  <tr><td>传输加密</td><td>全链路 HTTPS</td></tr>
+  <tr><td>用户隐私</td><td>明确声明论文数据不会用于模型训练</td></tr>
+</table>
+
+<h3>6.4 可靠性</h3>
+<table>
+  <tr><th>要求</th><th>实现方式</th></tr>
+  <tr><td>后台任务失败重试</td><td>Arq 内置重试机制，最多 3 次</td></tr>
+  <tr><td>服务可用性</td><td>Render.com 自动重启策略</td></tr>
+  <tr><td>数据持久化</td><td>Supabase PostgreSQL 每日自动备份</td></tr>
+  <tr><td>LLM 调用失败降级</td><td>GPT-4o 不可用时自动切换到 Gemini</td></tr>
+</table>
+</div>
+
+<!-- ════════════════ 7. 开发计划与里程碑 ════════════════ -->
+<div class="card">
+<h2>7. 开发计划与里程碑</h2>
+
+<h3>M1：基础设施与核心链路（Sprint 1-2）</h3>
+<table>
+  <tr><th>任务</th><th>描述</th></tr>
+  <tr><td>项目初始化</td><td>Vite + React + FastAPI + Supabase 项目脚手架</td></tr>
+  <tr><td>用户认证</td><td>Supabase Auth 集成（注册/登录/验证/登出）</td></tr>
+  <tr><td>PDF 上传</td><td>前端拖拽上传 + 后端接收 + Supabase Storage 存储</td></tr>
+  <tr><td>PDF 解析</td><td>文本提取与章节分段</td></tr>
+  <tr><td>LLM 评分</td><td>GPT-4o prompt 设计 + 6 维度评分 + 结构化报告生成</td></tr>
+  <tr><td>基础仪表盘</td><td>评分展示 + 报告展示 UI</td></tr>
+</table>
+
+<h3>M2：异步化与增强（Sprint 3-4）</h3>
+<table>
+  <tr><th>任务</th><th>描述</th></tr>
+  <tr><td>异步任务队列</td><td>Arq + Redis 集成，论文审稿后台处理</td></tr>
+  <tr><td>任务状态轮询</td><td>前端轮询 review status，展示进度</td></tr>
+  <tr><td>Gemini 模型集成</td><td>增加 Gemini 审稿路径，支持中文报告</td></tr>
+  <tr><td>审稿语言选择</td><td>UI 支持中/英文审稿报告</td></tr>
+  <tr><td>期刊/会议匹配</td><td>基于论文内容的会议期刊推荐</td></tr>
+  <tr><td>接收概率预测</td><td>基于论文质量 + 历史数据的概率模型</td></tr>
+</table>
+
+<h3>M3：生产就绪（Sprint 5）</h3>
+<table>
+  <tr><th>任务</th><th>描述</th></tr>
+  <tr><td>使用限制</td><td>免费用户每月 5 次限制 + 计费入口</td></tr>
+  <tr><td>审稿历史</td><td>历史记录列表 + 详情查看</td></tr>
+  <tr><td>部署上线</td><td>Render.com IaC 部署（render.yaml）</td></tr>
+  <tr><td>测试</td><td>单元测试 + 集成测试 + Pilot 用户测试</td></tr>
+  <tr><td>文档</td><td>README + 部署指南 + API 文档</td></tr>
+</table>
+</div>
+
+<!-- ════════════════ 8. 成功指标 ════════════════ -->
+<div class="card">
+<h2>8. 成功指标</h2>
+<table>
+  <tr><th>指标</th><th>MVP 目标</th><th>衡量方式</th></tr>
+  <tr><td>单次审稿时间</td><td>&lt; 2 分钟 (P95)</td><td>Worker 日志分析</td></tr>
+  <tr><td>用户满意度</td><td>&gt; 80% (Pilot 测试)</td><td>用户调研问卷</td></tr>
+  <tr><td>重复使用率</td><td>≥ 40%</td><td>用户在第 2 个月继续使用</td></tr>
+  <tr><td>AI 评分与人类评分相关性</td><td>≥ 0.6 (Pilot 数据)</td><td>对比分析</td></tr>
+  <tr><td>付费转化率</td><td>验证可行即可</td><td>免费额度用尽后付费比例</td></tr>
+</table>
+</div>
+
+<!-- ════════════════ 9. 风险与边界 ════════════════ -->
+<div class="card">
+<h2>9. 风险与边界</h2>
+
+<h3>9.1 技术风险</h3>
+<table>
+  <tr><th>风险</th><th>影响</th><th>缓解策略</th></tr>
+  <tr><td>LLM 评分不稳定</td><td>同一论文多次打分不一致</td><td>多步提示 + 一致性校验；先做相对排序</td></tr>
+  <tr><td>PDF 解析失败</td><td>无法提取文本，审稿中断</td><td>多引擎解析（PyPDF2 + pdfplumber fallback）</td></tr>
+  <tr><td>论文隐私泄露</td><td>用户信任受损</td><td>严格 RLS + 私有 Storage + 隐私声明 + 数据不用于训练</td></tr>
+  <tr><td>模型幻觉（编造论文问题）</td><td>用户得到错误反馈</td><td>报告附带"仅供参考"声明；评分引用原文证据</td></tr>
+</table>
+
+<h3>9.2 商业风险</h3>
+<table>
+  <tr><th>风险</th><th>影响</th><th>缓解策略</th></tr>
+  <tr><td>用户对 AI 审稿不信任</td><td>使用率低</td><td>MVP 阶段先面向身边研究者群体验证</td></tr>
+  <tr><td>免费用户用完不付费</td><td>收入不足</td><td>增加月付/年付套餐；机构批量购买</td></tr>
+  <tr><td>竞品出现（Stanford Agentic Reviewer 等）</td><td>市场份额受威胁</td><td>差异化：中文支持 + 多模型 + 快速迭代</td></tr>
+</table>
+
+<h3>9.3 明确不做（Out of Scope for MVP）</h3>
+<table>
+  <tr><th>项目</th><th>原因</th></tr>
+  <tr><td>论文查重</td><td>不属于审稿核心功能</td></tr>
+  <tr><td>论文翻译</td><td>聚焦审稿，不做功能发散</td></tr>
+  <tr><td>投稿系统对接</td><td>各期刊接口差异大，MVP 阶段不碰</td></tr>
+  <tr><td>实时协作审稿</td><td>复杂度高，需求不明</td></tr>
+  <tr><td>移动端 App</td><td>MVP 聚焦桌面浏览器</td></tr>
+  <tr><td>企业私有部署</td><td>推迟到 P2</td></tr>
+  <tr><td>批量上传</td><td>MVP 先支持单篇上传</td></tr>
+  <tr><td>API 对外开放</td><td>先验证内部用户价值</td></tr>
+</table>
+</div>
+
+<!-- ════════════════ 10. 附录 ════════════════ -->
+<div class="card">
+<h2>10. 附录：本文档的 AI 编码最佳实践</h2>
+
+<h3>10.1 本文档如何成为"高质量上下文"</h3>
+<p>与 MedKit PRD 类似，本文档的结构设计确保 AI 编码代理在每个开发任务中都能获得充分上下文：</p>
+<table>
+  <tr><th>开发阶段</th><th>AI 需要的上下文</th><th>本文档章节</th></tr>
+  <tr><td>项目初始化</td><td>技术栈、项目结构</td><td>第 4 节：技术架构</td></tr>
+  <tr><td>数据库设计</td><td>实体关系、字段类型</td><td>第 5 节：数据模型</td></tr>
+  <tr><td>API 开发</td><td>业务逻辑、数据流</td><td>第 3 节（功能需求）+ 第 4.3 节（数据流）</td></tr>
+  <tr><td>前端开发</td><td>UI 布局、交互流程</td><td>第 2 节（用户场景）+ 第 3 节（功能详述）</td></tr>
+  <tr><td>后台任务</td><td>处理流程、异常策略</td><td>第 4.3 节（异步流程）</td></tr>
+  <tr><td>测试编写</td><td>验收标准、边界条件</td><td>第 3 节（验收标准）+ 第 9 节（风险）</td></tr>
+</table>
+
+<h3>10.2 两份 PRD 的对比教学</h3>
+<blockquote>
+  <p>本小节仅供实训营教学参考，非 PRD 标准组成部分。</p>
+</blockquote>
+<table>
+  <tr><th>维度</th><th>MedKit PRD</th><th>AI 审稿人 PRD</th></tr>
+  <tr><td><strong>产品类型</strong></td><td>教育训练工具</td><td>SaaS 平台</td></tr>
+  <tr><td><strong>核心用户</strong></td><td>医学生（C 端非付费）</td><td>研究者（C 端 + B 端付费）</td></tr>
+  <tr><td><strong>核心交互</strong></td><td>语音实时对话</td><td>文档上传 + 异步结果展示</td></tr>
+  <tr><td><strong>关键技术</strong></td><td>WebRTC + STT/TTS</td><td>异步任务队列 + 多模型路由</td></tr>
+  <tr><td><strong>架构特点</strong></td><td>三进程（前端+后端+语音Agent）</td><td>前后端分离 + Worker 进程</td></tr>
+  <tr><td><strong>商业化</strong></td><td>暂无（学术项目）</td><td>计费系统 + 免费/付费分层</td></tr>
+  <tr><td><strong>PRD 重点</strong></td><td>交互体验、语音管道</td><td>数据安全、计费模型、多模型路由</td></tr>
+</table>
+<p style="margin-top:16px;padding:12px 16px;background:var(--accent-bg);border-radius:8px;">
+<strong>两份 PRD 说明了同一个原则：</strong>不同类型的 AI 产品，PRD 的重点完全不同，但结构化程度越高，AI 编码代理越能理解你的意图。
+</p>
+</div>
+
+</div><!-- .container -->
+</body>
+</html>
