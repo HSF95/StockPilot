@@ -219,7 +219,66 @@ psql -U wms -d wms -c "select version();"
 
 最后跑一遍完整链路：克隆仓库、装依赖、启动服务，用手机连同一局域网打开 `http://笔记本IP:5173`，能看到页面即通过。
 
-## 五、常见报错
+## 五、让四台机器的环境保持一致
+
+各自本地跑，代价是四套环境会缓慢走偏。以下五条是防止走偏的最低成本手段，缺一条就会在联调时暴露。
+
+**一、依赖锁版本，不用浮动版本号**
+
+```text
+# requirements.txt —— 错误写法，版本随时间漂移
+fastapi
+sqlalchemy
+
+# 正确写法，每个人的环境装出同一套
+fastapi==0.115.6
+sqlalchemy==2.0.36
+psycopg[binary]==3.2.3
+```
+
+前端同理，`package-lock.json` 必须提交进仓库，且不能被 `.gitignore` 排除。它记录的是完整的依赖树，缺了它，`npm install` 每次装出来的次版本可能不同。
+
+**二、Python 只用虚拟环境**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+激活成功后命令行前面会出现 `(.venv)`。不激活就装包，包会进全局环境，两个人的版本必然冲突，而且症状是「明明装了却导入失败」。
+
+**三、表结构变更走迁移脚本，禁止手工改表**
+
+这一条最关键。四个人四个库，如果各自用图形工具点几下加字段，第二天就会发现某个人的库里少一列，报错信息还指向业务代码。
+
+约定：所有 DDL 变更写成迁移脚本提交进仓库，其他人拉取代码后执行一条命令升级自己的库。推荐用 Alembic：
+
+```bash
+alembic revision --autogenerate -m "add project_material table"
+alembic upgrade head          # 其他人拉代码后执行这一条
+```
+
+配套纪律：建库时用迁移脚本从零建起，不要先手工建表再补脚本。手工建出来的库和脚本描述的结构一定不一致，而系统不会报错，只会在某天写入失败时暴露。
+
+**四、配置走环境变量，仓库只放示例**
+
+仓库里提交 `.env.example`：
+
+```text
+DATABASE_URL=postgresql://wms:password@127.0.0.1:5432/wms
+JWT_SECRET=change_me
+```
+
+各人复制为 `.env` 后填自己的密码，`.env` 不入库。这样代码里没有硬编码凭据，换人换机器只改一个文件。
+
+**五、加一条 CI 当哨兵**
+
+`.github/workflows/ci.yml` 做三件事：装依赖、启动服务、请求健康检查接口。它每次推送都跑一遍，跑通说明代码在干净环境下确实能装起来。
+
+这条的价值在于：本机能跑不代表别人能跑，因为你的环境里可能残留着从没写进 `requirements.txt` 的包。CI 是唯一能自动发现这个问题的机制。
+
+## 六、常见报错
 
 | 报错原文 | 原因 | 处理 |
 | --- | --- | --- |
@@ -235,7 +294,7 @@ psql -U wms -d wms -c "select version();"
 
 **一个容易被忽略的前置问题**：项目不要放在中文路径或带空格的目录下。部分构建工具对中文路径处理有缺陷，报错信息还很难懂。建议统一放在 `C:\dev\项目名`。
 
-## 六、不必安装的东西
+## 七、不必安装的东西
 
 | 软件 | 为什么不需要 |
 | --- | --- |
@@ -246,7 +305,7 @@ psql -U wms -d wms -c "select version();"
 | Navicat | 商业软件需授权。DBeaver 或 pgAdmin 免费够用 |
 | MySQL | 选型已定 PostgreSQL，多装一个只是增加混淆 |
 
-## 七、收尾检查清单
+## 八、收尾检查清单
 
 装机完成后逐项打勾：
 
@@ -258,3 +317,5 @@ psql -U wms -d wms -c "select version();"
 - [ ] 防火墙两条入站规则已存在
 - [ ] 电源计划已改为永不睡眠
 - [ ] 项目目录不在中文路径下
+- [ ] `requirements.txt` 每条都带版本号，`package-lock.json` 已提交进仓库
+- [ ] 库是由迁移脚本建起来的，没有手工改过表
