@@ -11,5 +11,9 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 720
 
+    # 路演应急开关：置为 false 时不校验令牌，直接以首个账号身份访问。
+    # 仅用于本地演示，正式环境必须保持 true。
+    auth_enabled: bool = True
+
 
 settings = Settings()

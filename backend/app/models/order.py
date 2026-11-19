@@ -12,10 +12,10 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, declared_attr, mapped_column, relationship
 
 from ..db import Base
-from .base import DRAFT, QTY, TimestampMixin
+from .base import DRAFT, QTY, TimestampMixin, to_qty
 
 
 class OrderMixin(TimestampMixin):
@@ -29,6 +29,19 @@ class OrderMixin(TimestampMixin):
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     voided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
+    # 以下为只读属性，供接口层直接序列化，不落库
+    @property
+    def item_count(self) -> int:
+        return len(self.items or [])
+
+    @property
+    def total_qty(self) -> Decimal:
+        return sum((to_qty(i.qty) for i in self.items or []), Decimal("0.00"))
+
+    @property
+    def total_amount(self) -> Decimal:
+        return sum((to_qty(i.amount) for i in self.items or []), Decimal("0.00"))
+
 
 class ItemMixin(TimestampMixin):
     """单据行的公共字段。金额入库时不容许为空，出库与移库按材料单价带出。"""
@@ -38,6 +51,27 @@ class ItemMixin(TimestampMixin):
     unit_price: Mapped[Decimal] = mapped_column(QTY, nullable=False, default=Decimal("0"))
     amount: Mapped[Decimal] = mapped_column(QTY, nullable=False, default=Decimal("0"))
     remark: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+
+    material: Mapped["Material"] = declared_attr(
+        lambda cls: relationship("Material", lazy="joined")
+    )
+
+    # 明细行的冗余展示字段，避免前端为每一行再查一次材料档案
+    @property
+    def material_code(self) -> str:
+        return self.material.code if self.material else ""
+
+    @property
+    def material_name(self) -> str:
+        return self.material.name if self.material else ""
+
+    @property
+    def spec(self) -> str:
+        return self.material.spec if self.material else ""
+
+    @property
+    def unit(self) -> str:
+        return self.material.unit if self.material else ""
 
 
 # ---------------------------------------------------------------- 入库
@@ -54,6 +88,11 @@ class InboundOrder(Base, OrderMixin):
     items: Mapped[list["InboundItem"]] = relationship(
         back_populates="order", cascade="all, delete-orphan", lazy="selectin"
     )
+    warehouse: Mapped["Warehouse"] = relationship("Warehouse", lazy="joined")
+
+    @property
+    def warehouse_name(self) -> str:
+        return self.warehouse.name if self.warehouse else ""
 
 
 class InboundItem(Base, ItemMixin):
@@ -78,6 +117,16 @@ class OutboundOrder(Base, OrderMixin):
     items: Mapped[list["OutboundItem"]] = relationship(
         back_populates="order", cascade="all, delete-orphan", lazy="selectin"
     )
+    warehouse: Mapped["Warehouse"] = relationship("Warehouse", lazy="joined")
+    project: Mapped["Project | None"] = relationship("Project", lazy="joined")
+
+    @property
+    def warehouse_name(self) -> str:
+        return self.warehouse.name if self.warehouse else ""
+
+    @property
+    def project_name(self) -> str:
+        return self.project.name if self.project else ""
 
 
 class OutboundItem(Base, ItemMixin):
@@ -104,6 +153,20 @@ class TransferOrder(Base, OrderMixin):
     items: Mapped[list["TransferItem"]] = relationship(
         back_populates="order", cascade="all, delete-orphan", lazy="selectin"
     )
+    from_warehouse: Mapped["Warehouse"] = relationship(
+        "Warehouse", foreign_keys=[from_warehouse_id], lazy="joined"
+    )
+    to_warehouse: Mapped["Warehouse"] = relationship(
+        "Warehouse", foreign_keys=[to_warehouse_id], lazy="joined"
+    )
+
+    @property
+    def from_warehouse_name(self) -> str:
+        return self.from_warehouse.name if self.from_warehouse else ""
+
+    @property
+    def to_warehouse_name(self) -> str:
+        return self.to_warehouse.name if self.to_warehouse else ""
 
 
 class TransferItem(Base, ItemMixin):

@@ -12,7 +12,7 @@ from sqlalchemy import DateTime, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..db import Base
-from .base import DRAFT, QTY, TimestampMixin
+from .base import DRAFT, QTY, TimestampMixin, to_qty
 
 
 class Stocktake(Base, TimestampMixin):
@@ -26,10 +26,29 @@ class Stocktake(Base, TimestampMixin):
     created_by: Mapped[str] = mapped_column(String(32), nullable=False, default="")
     confirmed_by: Mapped[str] = mapped_column(String(32), nullable=False, default="")
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    voided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     items: Mapped[list["StocktakeItem"]] = relationship(
         back_populates="order", cascade="all, delete-orphan", lazy="selectin"
     )
+    warehouse: Mapped["Warehouse"] = relationship("Warehouse", lazy="joined")
+
+    @property
+    def warehouse_name(self) -> str:
+        return self.warehouse.name if self.warehouse else ""
+
+    @property
+    def item_count(self) -> int:
+        return len(self.items or [])
+
+    @property
+    def diff_count(self) -> int:
+        """存在差异的行数，用于列表页直接展示。"""
+        return len([i for i in (self.items or []) if to_qty(i.diff_qty) != 0])
+
+    @property
+    def total_diff(self) -> Decimal:
+        return sum((to_qty(i.diff_qty) for i in self.items or []), Decimal("0.00"))
 
 
 class StocktakeItem(Base, TimestampMixin):
@@ -44,4 +63,21 @@ class StocktakeItem(Base, TimestampMixin):
     diff_qty: Mapped[Decimal] = mapped_column(QTY, nullable=False, default=Decimal("0"))
     remark: Mapped[str] = mapped_column(String(255), nullable=False, default="")
 
+    material: Mapped["Material"] = relationship("Material", lazy="joined")
     order: Mapped[Stocktake] = relationship(back_populates="items")
+
+    @property
+    def material_code(self) -> str:
+        return self.material.code if self.material else ""
+
+    @property
+    def material_name(self) -> str:
+        return self.material.name if self.material else ""
+
+    @property
+    def spec(self) -> str:
+        return self.material.spec if self.material else ""
+
+    @property
+    def unit(self) -> str:
+        return self.material.unit if self.material else ""

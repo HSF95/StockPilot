@@ -4,14 +4,19 @@
 
 ## 当前状态
 
-需求文档见 [docs/PRD.md](docs/PRD.md)，包含模块划分、页面清单、领域模型、业务规则与技术选型。技术栈为 Vue 3 + TypeScript + FastAPI + PostgreSQL。
+需求文档见 [docs/PRD.md](docs/PRD.md)，包含模块划分、页面清单、领域模型、业务规则与技术选型。技术栈为 Vue 3 + TypeScript + FastAPI，开发阶段数据库使用 SQLite，生产部署切换 PostgreSQL 只改 `DATABASE_URL`。
+
+已完成：数据模型（18 张表）、库存引擎、种子数据、接口层（56 个端点，覆盖认证、档案、四类单据、库存、统计与驾驶舱）。前端页面正在按 PRD 清单接入真实接口。
 
 ## 目录约定
 
 | 路径 | 用途 |
 | --- | --- |
-| `src/` | 源代码 |
+| `backend/` | FastAPI 服务：`app/models` 数据模型、`app/services` 库存引擎、`app/api` 接口层、`seed.py` 灌数、`smoke_test.py` 接口冒烟测试 |
+| `frontend/` | Vue 3 + Vite 前端 |
 | `docs/PRD.md` | 需求文档：模块、页面、业务规则、技术框架 |
+| `docs/database-dictionary.md` | **数据库字典**：18 张表的字段中文含义、模块归属、关系、校验 SQL |
+| `docs/api-reference.md` | 接口说明：端点清单、入参出参、错误码、联调方式 |
 | `docs/ui-style.md` | 界面样式规范：色彩、字体、栅格、组件与 Element Plus 变量映射 |
 | `docs/collaboration.md` | 协作总纲：角色、环境、Git 流程、每日节奏、演示方案 |
 | `docs/github-onboarding.md` | GitHub 上手教程：注册、配环境、提交、PR、合并全流程 |
@@ -87,6 +92,19 @@ npm run dev
 | `http://localhost:8000/api/health` | 健康检查，返回数据库连通状态与表数量 |
 | `http://localhost:8000/api/meta/tables` | 列出全部表与行数，建表后自检用 |
 
+默认账号 `admin / admin123`（由 `seed.py` 写入，投产前必须修改）。
+
+### 接口层自检
+
+接口层改动后跑一遍冒烟测试，48 项断言覆盖确认入库、超量出库拦截、移库守恒、盘点调整、作废冲正、收发存恒等式与账实校验：
+
+```powershell
+# 服务已启动的前提下（backend 目录）
+.venv\Scripts\python.exe smoke_test.py
+```
+
+输出以「通过 N 项，失败 0 项」结束即视为正常，任何 `[FAIL]` 都会指出具体环节。
+
 ### 初始化数据库
 
 表结构在服务启动时自动创建（`Base.metadata.create_all`），演示数据需手动灌一次。在 `backend` 目录执行：
@@ -102,6 +120,8 @@ npm run dev
 灌数结束会打印各表行数并做账实校验：**库存数量必须等于该材料该仓库流水累计值**，不一致会列出来。这条校验不通过，说明库存引擎有问题，不要往下做页面。
 
 数据库为单文件 SQLite，路径 `backend/wms.db`。Navicat 用「SQLite」类型连接、选中该文件即可查看，无需主机与端口；服务运行期间也能读（已开启 WAL）。
+
+字段含义、模块归属与校验 SQL 见 [docs/database-dictionary.md](docs/database-dictionary.md)，该文档与 `backend/app/models/` 一一对应，改表结构时同步更新。
 
 ## 协作方式
 

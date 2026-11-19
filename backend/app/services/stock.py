@@ -114,7 +114,8 @@ class StockService:
 # ---------------------------------------------------------------- 单据确认
 
 
-def confirm_inbound(db: Session, order: InboundOrder, operator: str = "") -> None:
+def confirm_inbound(db: Session, order: InboundOrder, operator: str = "", happened_at: datetime | None = None) -> None:
+    stamp = happened_at or datetime.now()
     if order.status != "draft":
         raise StockError(f"单据 {order.order_no} 状态为 {order.status}，只有草稿可确认")
     if not order.items:
@@ -128,13 +129,15 @@ def confirm_inbound(db: Session, order: InboundOrder, operator: str = "") -> Non
             biz_type=BIZ_IN,
             biz_no=order.order_no,
             operator=operator or order.created_by,
+            happened_at=stamp,
         )
     order.status = CONFIRMED
     order.confirmed_by = operator or order.created_by
-    order.confirmed_at = datetime.now()
+    order.confirmed_at = stamp
 
 
-def confirm_outbound(db: Session, order: OutboundOrder, operator: str = "") -> None:
+def confirm_outbound(db: Session, order: OutboundOrder, operator: str = "", happened_at: datetime | None = None) -> None:
+    stamp = happened_at or datetime.now()
     if order.status != "draft":
         raise StockError(f"单据 {order.order_no} 状态为 {order.status}，只有草稿可确认")
     if not order.items:
@@ -157,16 +160,18 @@ def confirm_outbound(db: Session, order: OutboundOrder, operator: str = "") -> N
             biz_type=BIZ_OUT,
             biz_no=order.order_no,
             operator=operator or order.created_by,
+            happened_at=stamp,
         )
         if order.project_id:
             _accumulate_project_usage(db, order.project_id, item.material_id, item.qty)
 
     order.status = CONFIRMED
     order.confirmed_by = operator or order.created_by
-    order.confirmed_at = datetime.now()
+    order.confirmed_at = stamp
 
 
-def confirm_transfer(db: Session, order: TransferOrder, operator: str = "") -> None:
+def confirm_transfer(db: Session, order: TransferOrder, operator: str = "", happened_at: datetime | None = None) -> None:
+    stamp = happened_at or datetime.now()
     """两侧变动与两条流水必须在同一事务内完成，不做部分移库。"""
     if order.status != "draft":
         raise StockError(f"单据 {order.order_no} 状态为 {order.status}，只有草稿可确认")
@@ -192,6 +197,7 @@ def confirm_transfer(db: Session, order: TransferOrder, operator: str = "") -> N
             biz_type=BIZ_TRANSFER_OUT,
             biz_no=order.order_no,
             operator=operator or order.created_by,
+            happened_at=stamp,
         )
         StockService.change(
             db,
@@ -201,14 +207,16 @@ def confirm_transfer(db: Session, order: TransferOrder, operator: str = "") -> N
             biz_type=BIZ_TRANSFER_IN,
             biz_no=order.order_no,
             operator=operator or order.created_by,
+            happened_at=stamp,
         )
 
     order.status = CONFIRMED
     order.confirmed_by = operator or order.created_by
-    order.confirmed_at = datetime.now()
+    order.confirmed_at = stamp
 
 
-def confirm_stocktake(db: Session, order: Stocktake, operator: str = "") -> None:
+def confirm_stocktake(db: Session, order: Stocktake, operator: str = "", happened_at: datetime | None = None) -> None:
+    stamp = happened_at or datetime.now()
     """按差异调整库存。差异以快照账面数为基准计算，已在录入时固化。"""
     if order.status != "draft":
         raise StockError(f"单据 {order.order_no} 状态为 {order.status}，只有草稿可确认")
@@ -228,10 +236,11 @@ def confirm_stocktake(db: Session, order: Stocktake, operator: str = "") -> None
             biz_no=order.order_no,
             operator=operator or order.created_by,
             remark="盘点调整",
+            happened_at=stamp,
         )
     order.status = CONFIRMED
     order.confirmed_by = operator or order.created_by
-    order.confirmed_at = datetime.now()
+    order.confirmed_at = stamp
 
 
 def void_order(db: Session, order, operator: str = "") -> None:

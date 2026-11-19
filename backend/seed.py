@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import argparse
 import random
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 import bcrypt
@@ -64,33 +64,37 @@ WAREHOUSES = [
     ("WH003", "周转材料库", "turnover", "广州市白云区周转场地", "黄强"),
 ]
 
-# (名称, 规格, 单位, 类别, 安全库存, 参考单价)
+# (名称, 规格, 单位, 类别, 安全库存, 参考单价, 典型入库批量)
+# 批量按材料的计量量级给定：吨/方是几十，块/个是上万，避免"20000 块砖的安全库存配 30 块入库"
 MATERIALS = [
-    ("螺纹钢筋", "HRB400 φ12", "t", "01", 30, 4180),
-    ("螺纹钢筋", "HRB400 φ20", "t", "01", 25, 4120),
-    ("盘圆钢筋", "HPB300 φ8", "t", "01", 15, 4260),
-    ("普通硅酸盐水泥", "P.O 42.5 散装", "t", "01", 60, 430),
-    ("中砂", "细度模数 2.6", "m3", "01", 200, 128),
-    ("碎石", "5-25mm 连续级配", "m3", "01", 180, 112),
-    ("商品混凝土", "C30 泵送", "m3", "01", 0, 486),
-    ("SBS 改性沥青卷材", "4mm 聚酯胎", "m2", "02", 800, 38),
-    ("土工格栅", "TGSG30-30", "m2", "02", 500, 12.5),
-    ("止水带", "橡胶 300×8", "m", "02", 300, 26),
-    ("钢管脚手架", "φ48×3.0", "t", "03", 12, 3900),
-    ("扣件", "直角 / 旋转 / 对接", "pcs", "03", 2000, 4.2),
-    ("木模板", "1830×915×15", "m2", "03", 600, 45),
-    ("安全网", "密目式 1.8×6", "m2", "03", 1000, 6.8),
-    ("电缆", "YJV-4×25", "m", "02", 400, 68),
-    ("LED 隧道灯", "120W 防眩", "set", "04", 60, 320),
-    ("波形护栏", "双波 4320×310×85", "m", "01", 200, 168),
-    ("热熔标线涂料", "反光型", "kg", "02", 1500, 4.6),
-    ("反光膜", "Ⅳ类 白", "m2", "02", 300, 86),
-    ("排水管", "HDPE DN300", "m", "02", 250, 62),
-    ("球墨铸铁井盖", "D400 φ700", "set", "04", 40, 420),
-    ("干混砌筑砂浆", "DM M10", "t", "01", 20, 380),
-    ("烧结页岩砖", "240×115×53", "pcs", "01", 20000, 0.72),
-    ("六角螺栓", "M16×60 8.8 级", "pcs", "04", 3000, 2.1),
+    ("螺纹钢筋", "HRB400 φ12", "t", "01", 30, 4180, 45),
+    ("螺纹钢筋", "HRB400 φ20", "t", "01", 25, 4120, 40),
+    ("盘圆钢筋", "HPB300 φ8", "t", "01", 15, 4260, 25),
+    ("普通硅酸盐水泥", "P.O 42.5 散装", "t", "01", 60, 430, 90),
+    ("中砂", "细度模数 2.6", "m3", "01", 200, 128, 280),
+    ("碎石", "5-25mm 连续级配", "m3", "01", 180, 112, 260),
+    ("商品混凝土", "C30 泵送", "m3", "01", 0, 486, 80),
+    ("SBS 改性沥青卷材", "4mm 聚酯胎", "m2", "02", 800, 38, 1100),
+    ("土工格栅", "TGSG30-30", "m2", "02", 500, 12.5, 700),
+    ("止水带", "橡胶 300×8", "m", "02", 300, 26, 420),
+    ("钢管脚手架", "φ48×3.0", "t", "03", 12, 3900, 18),
+    ("扣件", "直角 / 旋转 / 对接", "pcs", "03", 2000, 4.2, 2800),
+    ("木模板", "1830×915×15", "m2", "03", 600, 45, 800),
+    ("安全网", "密目式 1.8×6", "m2", "03", 1000, 6.8, 1300),
+    ("电缆", "YJV-4×25", "m", "02", 400, 68, 520),
+    ("LED 隧道灯", "120W 防眩", "set", "04", 60, 320, 85),
+    ("波形护栏", "双波 4320×310×85", "m", "01", 200, 168, 280),
+    ("热熔标线涂料", "反光型", "kg", "02", 1500, 4.6, 1900),
+    ("反光膜", "Ⅳ类 白", "m2", "02", 300, 86, 380),
+    ("排水管", "HDPE DN300", "m", "02", 250, 62, 320),
+    ("球墨铸铁井盖", "D400 φ700", "set", "04", 40, 420, 55),
+    ("干混砌筑砂浆", "DM M10", "t", "01", 20, 380, 28),
+    ("烧结页岩砖", "240×115×53", "pcs", "01", 20000, 0.72, 26000),
+    ("六角螺栓", "M16×60 8.8 级", "pcs", "04", 3000, 2.1, 3800),
 ]
+
+# 材料 id → 典型入库批量，仅灌数用，不落库
+BATCHES: dict[int, Decimal] = {}
 
 PROJECTS = [
     ("一号线土建三标", "张建国", date(2026, 3, 1), date(2027, 6, 30)),
@@ -100,6 +104,11 @@ PROJECTS = [
 ]
 
 SUPPLIERS = ["广州建材集团", "粤钢贸易有限公司", "南方水泥销售公司", "华美防水材料厂", "中建物资供应站"]
+
+
+def stamp_on(day: date, hour: int = 9) -> datetime:
+    """把单据落到某天的业务时段内，让流水时间与 10 天历史一致，报表趋势才有形状。"""
+    return datetime.combine(day, time(hour, 0)) + timedelta(minutes=random.randint(0, 55))
 
 
 def reset_schema() -> None:
@@ -152,7 +161,7 @@ def seed_warehouses(db) -> list[Warehouse]:
 def seed_materials(db) -> list[Material]:
     ordinal = {item[0]: i for i, item in enumerate(DICTS[0][2], start=1)}
     rows = []
-    for name, spec, unit, category, safety, price in MATERIALS:
+    for name, spec, unit, category, safety, price, batch in MATERIALS:
         code = next_material_code(db, category, ordinal[category])
         m = Material(
             code=code,
@@ -164,8 +173,9 @@ def seed_materials(db) -> list[Material]:
             ref_price=Decimal(str(price)),
         )
         db.add(m)
-        rows.append(m)
         db.flush()  # 会话未开启 autoflush，需显式落库，否则下一个编码查不到刚生成的行
+        BATCHES[m.id] = Decimal(str(batch))
+        rows.append(m)
     return rows
 
 
@@ -210,16 +220,21 @@ def seed_orders(db, warehouses, materials, projects) -> None:
             picked = random.sample(materials, random.randint(2, 3))
             total = Decimal("0")
             for m in picked:
-                qty = Decimal(random.randint(5, 60))
+                base = BATCHES.get(m.id, Decimal("50"))
+                qty = (base * Decimal(str(random.uniform(0.5, 1.2)))).quantize(Decimal("0.01"))
+                if qty <= 0:
+                    continue
                 amount = (qty * m.ref_price).quantize(Decimal("0.01"))
                 order.items.append(
                     InboundItem(material_id=m.id, qty=qty, unit_price=m.ref_price, amount=amount)
                 )
                 total += amount
             order.remark = f"合计 {total} 元"
+            ts = stamp_on(d, 9)
+            order.created_at = ts
             db.add(order)
             db.flush()
-            confirm_inbound(db, order, operator=wh.manager)
+            confirm_inbound(db, order, operator=wh.manager, happened_at=ts)
 
         # 出库：每天 1-3 张，绑定项目
         for _ in range(random.randint(1, 3)):
@@ -253,9 +268,11 @@ def seed_orders(db, warehouses, materials, projects) -> None:
                 )
             if not order.items:
                 continue
+            ts = stamp_on(d, 14)
+            order.created_at = ts
             db.add(order)
             db.flush()
-            confirm_outbound(db, order, operator=wh.manager)
+            confirm_outbound(db, order, operator=wh.manager, happened_at=ts)
 
     # 一张已确认的移库单：中心库 -> 现场库
     src = next((w for w in warehouses if w.code == "WH001"), warehouses[0])
@@ -282,9 +299,11 @@ def seed_orders(db, warehouses, materials, projects) -> None:
                     amount=(qty * inv.material.ref_price).quantize(Decimal("0.01")),
                 )
             )
+        ts = stamp_on(today - timedelta(days=1), 10)
+        tr.created_at = ts
         db.add(tr)
         db.flush()
-        confirm_transfer(db, tr, operator="陈明")
+        confirm_transfer(db, tr, operator="陈明", happened_at=ts)
 
     # 一张已确认的盘点单：周转库，其中一项有差异
     tw = next((w for w in warehouses if w.code == "WH003"), warehouses[-1])
@@ -306,9 +325,11 @@ def seed_orders(db, warehouses, materials, projects) -> None:
                     diff_qty=(actual - inv.qty).quantize(Decimal("0.01")),
                 )
             )
+        ts = stamp_on(today, 17)
+        st.created_at = ts
         db.add(st)
         db.flush()
-        confirm_stocktake(db, st, operator="黄强")
+        confirm_stocktake(db, st, operator="黄强", happened_at=ts)
 
     # 留两张草稿单，方便演示「待确认」状态
     wh = warehouses[0]
