@@ -139,7 +139,7 @@ docs: 补充接口清单与字段说明
 ```bash
 git clone git@github.com:HSF95/ai-camp-project.git
 cd ai-camp-project
-pwsh scripts/setup-dev.ps1
+powershell -ExecutionPolicy Bypass -File scripts\setup-dev.ps1
 ```
 
 之后浏览器打开 `http://localhost:5173` 能看到登录页，即为通过。这条验收标准由负责人每天在干净环境上验证一次。

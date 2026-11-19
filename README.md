@@ -25,7 +25,7 @@
 - Git 2.30 及以上
 - Node.js 20 及以上
 - Python 3.11 及以上
-- PostgreSQL 14 及以上（开发阶段可用 SQLite 起步）
+- 数据库：本期演示使用 Python 内置的 SQLite，**无需安装**；生产部署按 PRD 使用 PostgreSQL 14 及以上，切换只改 `DATABASE_URL`
 - pandoc 3.x（仅文档转换需要）
 
 ## 仓库地址
@@ -54,6 +54,36 @@ git switch -c feature/你的拼音名-任务名
 ```
 
 若克隆时报 `Repository not found`，通常是未被邀请为协作者，而非网络问题。若推送时报 `Connection reset`，将 `~/.ssh/config` 中的 `github.com` 指向 `ssh.github.com` 的 443 端口。
+
+### 启动
+
+首次使用需初始化环境（检查工具链、建虚拟环境、装依赖、生成配置文件）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup-dev.ps1
+```
+
+之后每次启动：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\start-dev.ps1
+```
+
+脚本会同时拉起后端 8000 与前端 5173，并打印局域网访问地址。也可分别手动执行：
+
+```powershell
+# 后端（在 backend 目录）
+.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+# 前端（在 frontend 目录）
+npm run dev
+```
+
+| 地址 | 用途 |
+| --- | --- |
+| `http://localhost:5173` | 前端页面 |
+| `http://localhost:8000/api/docs` | 接口文档，可直接调试 |
+| `http://localhost:8000/api/health` | 健康检查，返回数据库连通状态 |
 
 ## 协作方式
 

@@ -48,3 +48,6 @@ output/
 
 # ---- WorkBuddy ----
 .workbuddy/
+
+# Word 临时锁文件
+~$*
