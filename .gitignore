@@ -1,0 +1,50 @@
+# ---- 操作系统 ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- 编辑器 / IDE ----
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ---- 环境与密钥（严禁提交）----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets/
+config.local.*
+
+# ---- 依赖 ----
+node_modules/
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# ---- 日志与临时文件 ----
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+.cache/
+
+# ---- 数据与产物 ----
+# 大文件、模型权重、导出结果不进仓库
+data/raw/
+output/
+*.db
+*.sqlite
+*.zip
+
+# ---- WorkBuddy ----
+.workbuddy/
