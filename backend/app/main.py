@@ -1,7 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 
+from . import models  # noqa: F401  导入即注册全部模型，create_all 才能建齐表
 from .config import settings
 from .db import Base, engine
 
@@ -30,4 +31,17 @@ def health() -> dict:
         "status": "ok",
         "database": settings.database_url.split("://", 1)[0],
         "roundtrip": value,
+        "tables": len(inspect(engine).get_table_names()),
     }
+
+
+@app.get("/api/meta/tables")
+def list_tables() -> dict:
+    """列出所有表与行数，便于建表后自检，也方便和外部客户端核对。"""
+    names = [n for n in inspect(engine).get_table_names() if not n.startswith("sqlite_")]
+    rows = []
+    with engine.connect() as conn:
+        for name in sorted(names):
+            count = conn.execute(text(f'select count(*) from "{name}"')).scalar() or 0
+            rows.append({"table": name, "rows": count})
+    return {"count": len(rows), "items": rows}

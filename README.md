@@ -43,8 +43,8 @@
 
 ```bash
 # 1. 克隆（需已配置 SSH 密钥，且已被邀请为协作者）
-git clone git@github.com:HSF95/ai-camp-project.git
-cd ai-camp-project
+git clone git@github.com:HSF95/wms-project.git
+cd wms-project
 
 # 2. 确认提交身份，使用真实姓名，便于追溯
 git config user.name "你的姓名"
@@ -84,7 +84,24 @@ npm run dev
 | --- | --- |
 | `http://localhost:5173` | 前端页面 |
 | `http://localhost:8000/api/docs` | 接口文档，可直接调试 |
-| `http://localhost:8000/api/health` | 健康检查，返回数据库连通状态 |
+| `http://localhost:8000/api/health` | 健康检查，返回数据库连通状态与表数量 |
+| `http://localhost:8000/api/meta/tables` | 列出全部表与行数，建表后自检用 |
+
+### 初始化数据库
+
+表结构在服务启动时自动创建（`Base.metadata.create_all`），演示数据需手动灌一次。在 `backend` 目录执行：
+
+```powershell
+# 首次初始化：建表 + 灌入 3 仓库 / 24 材料 / 4 项目 / 近 10 天单据
+.venv\Scripts\python.exe seed.py
+
+# 需要清空重建时
+.venv\Scripts\python.exe seed.py --reset
+```
+
+灌数结束会打印各表行数并做账实校验：**库存数量必须等于该材料该仓库流水累计值**，不一致会列出来。这条校验不通过，说明库存引擎有问题，不要往下做页面。
+
+数据库为单文件 SQLite，路径 `backend/wms.db`。Navicat 用「SQLite」类型连接、选中该文件即可查看，无需主机与端口；服务运行期间也能读（已开启 WAL）。
 
 ## 协作方式
 

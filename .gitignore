@@ -51,3 +51,7 @@ output/
 
 # Word 临时锁文件
 ~$*
+
+# SQLite WAL 副文件
+*.db-wal
+*.db-shm
