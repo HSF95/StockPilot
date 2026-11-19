@@ -64,6 +64,22 @@ git switch -c feature/你的拼音名-任务名
 | 第三天上午 | 收口：补齐文档、修复缺陷、冻结功能 |
 | 第三天下午 | 演示准备与最终提交 |
 
+## 文档转换
+
+Markdown 转 Word（用于分享给组员编辑）：
+
+```bash
+python scripts/md2docx.py docs/PRD.md
+```
+
+产物为同名 `.docx`。首次运行自动生成中文排版模板：A4 页面、正文宋体小四、1.5 倍行距、标题微软雅黑、表格 10.5pt 细边框。模板缓存在 `scripts/templates/`，改样式时加 `--rebuild-template` 重建。
+
+依赖 pandoc 3.x，未安装时先装：
+
+```bash
+winget install --id JohnMacFarlane.Pandoc
+```
+
 ## 许可
 
 内部培训用途，未授权不得外传。
