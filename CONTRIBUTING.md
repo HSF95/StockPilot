@@ -2,6 +2,8 @@
 
 团队采用小规模协作，规则的作用是减少沟通成本，不是增加流程负担。以下约定请全部遵守。
 
+第一次使用 GitHub 的成员，先看 [docs/github-onboarding.md](docs/github-onboarding.md)，那里有从注册账号到发起 PR 的完整操作步骤。
+
 ## 一、分支策略
 
 采用简化版主干开发，不用 Git Flow。

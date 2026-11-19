@@ -12,6 +12,7 @@
 | --- | --- |
 | `src/` | 源代码 |
 | `docs/PRD.md` | 需求文档：模块、页面、业务规则、技术框架 |
+| `docs/github-onboarding.md` | GitHub 上手教程：注册、配环境、提交、PR、合并全流程 |
 | `docs/team.md` | 成员与角色分工 |
 | `docs/plan.md` | 分期计划与里程碑 |
 | `docs/decision-log.md` | 技术决策记录，避免重复讨论 |
@@ -32,6 +33,8 @@
 - 可见性：私有，需被邀请为协作者后才能访问
 
 ## 快速开始
+
+**第一次使用 GitHub 的成员，请先阅读 [docs/github-onboarding.md](docs/github-onboarding.md)**，从注册账号、安装配置到发起 PR 有完整步骤与报错对照。
 
 ```bash
 # 1. 克隆（需已配置 SSH 密钥，且已被邀请为协作者）
