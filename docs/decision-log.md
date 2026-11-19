@@ -28,11 +28,11 @@
 
 ---
 
-## D-003 待填：技术栈选型
+## D-003 技术栈选型：Vue 3 + FastAPI + SQLite
 
-- **日期**：
-- **背景**：
-- **选项**：
-- **结论**：
-- **理由**：
-- **影响**：
+- **日期**：2026-11-19
+- **背景**：项目定为材料仓库管理系统，页面以列表、表单、详情为主，三人开发、三天交付。
+- **选项**：Vue 3 + FastAPI + SQLite / Next.js 全栈 TypeScript + Prisma / Java Spring Boot + MySQL。
+- **结论**：前端 Vue 3 + TypeScript + Vite + Element Plus + ECharts，后端 Python 3.11 + FastAPI + SQLAlchemy 2.0，数据库 SQLite，JWT 鉴权。
+- **理由**：Element Plus 的表格与表单组件直接覆盖九成页面形态，省掉大量自写组件时间；FastAPI 自带 OpenAPI 文档，前后端可并行；SQLite 零安装，省掉装库建库配账号三个环节，克隆即跑。Spring Boot 在三天周期内启动成本过高。
+- **影响**：前期必须抽出列表、表单、详情三套页面模板，否则二十个页面做不完；库存变动统一收口到 service 层单一入口，禁止业务代码直接改库存表；若后续并发写入增加，仅替换连接串即可迁移 PostgreSQL，业务代码无需改动。详见 `docs/PRD.md`。
