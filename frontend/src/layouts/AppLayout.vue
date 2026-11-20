@@ -91,17 +91,21 @@ function onCommand(command: string) {
         </div>
       </div>
 
-      <div class="header-right">
-        <span class="header-page">{{ currentTitle }}</span>
-        <button class="agent-entry" :class="{ 'is-open': chatOpen }" title="仓库助手" @click="chatOpen = true">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6">
+      <div class="agent-launch">
+        <button class="agent-entry" :class="{ 'is-open': chatOpen }" title="仓库助手：说一句话完成入库、出库、移库与查询" @click="chatOpen = true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
             <rect x="4" y="7.5" width="16" height="12" rx="3.5" />
             <path d="M12 3.5v4" />
-            <circle cx="9" cy="13" r="1.3" fill="currentColor" stroke="none" />
-            <circle cx="15" cy="13" r="1.3" fill="currentColor" stroke="none" />
-            <path d="M9.5 16.5h5" />
+            <circle cx="9" cy="13" r="1.35" fill="currentColor" stroke="none" />
+            <circle cx="15" cy="13" r="1.35" fill="currentColor" stroke="none" />
+            <path d="M9.5 16.4h5" />
           </svg>
         </button>
+        <span class="agent-hint" @click="chatOpen = true">👈搞不懂？问它就行了</span>
+      </div>
+
+      <div class="header-right">
+        <span class="header-page">{{ currentTitle }}</span>
         <el-dropdown trigger="click" @command="onCommand">
           <span class="user">
             <span class="avatar">{{ auth.displayName.slice(0, 1) }}</span>
@@ -235,26 +239,97 @@ function onCommand(command: string) {
   gap: 16px;
 }
 
+/* 入口紧贴系统标题右侧：图标 + 一句引导，点击区包含文字，命中面积更大 */
+.agent-launch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+}
+
+/* 一条 18px 的竖线，把入口与标题分开，又不像整块分隔条那么重 */
+.agent-launch::before {
+  content: '';
+  width: 1px;
+  height: 18px;
+  margin-right: 6px;
+  background: var(--ct-split);
+}
+
 .agent-entry {
-  width: 30px;
-  height: 30px;
+  position: relative;
+  width: 34px;
+  height: 34px;
+  flex: none;
   padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  border: 0.5px solid var(--ct-split);
-  background: #fff;
-  color: var(--ct-text-3);
+  border: none;
+  border-radius: 10px;
+  /* 与标题栏白底拉开距离：主色到紫的渐变 + 同色投影 */
+  background: linear-gradient(135deg, #4a80f8 0%, #7a5cf5 100%);
+  color: #fff;
   cursor: pointer;
-  transition: all 0.16s ease;
+  box-shadow: 0 2px 8px rgba(74, 124, 247, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+/* 呼吸光环：每 3.6 秒一次，克制但能被余光扫到 */
+.agent-entry::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 13px;
+  border: 1.5px solid rgba(94, 116, 246, 0.45);
+  animation: agent-pulse 3.6s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes agent-pulse {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
 }
 
 .agent-entry:hover,
 .agent-entry.is-open {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+  box-shadow: 0 5px 16px rgba(86, 110, 246, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.agent-entry:active {
+  transform: translateY(0);
+}
+
+.agent-hint {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ct-text-3);
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: color 0.16s ease;
+}
+
+.agent-hint:hover {
   color: var(--ct-primary);
-  border-color: var(--ct-primary-disabled);
-  background: var(--ct-primary-light);
+}
+
+@media (max-width: 1180px) {
+  .agent-hint {
+    display: none;
+  }
 }
 
 .header-page {
