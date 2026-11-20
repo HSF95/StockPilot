@@ -15,6 +15,7 @@
 | 路径 | 用途 |
 | --- | --- |
 | `backend/` | FastAPI 服务：`app/models` 数据模型、`app/services` 库存引擎、`app/api` 接口层、`seed.py` 灌数、`smoke_test.py` 接口冒烟测试 |
+| `scripts/` | `setup-dev.ps1` 初始化环境、`start-dev.ps1` 启动开发、`start-demo.ps1` 启动演示、`check_env.py` 环境自检、`serve-dist.mjs` 压缩静态服务、`md2docx.py` 文档转换 |
 | `frontend/src/api/` | 请求层：`http.ts` 统一鉴权与错误提示，`index.ts` 按业务域列出全部接口 |
 | `frontend/src/views/` | 页面：登录、驾驶舱、库存、单据、档案、统计、配置 |
 | `frontend/src/layouts/` | 应用骨架：顶栏 + 左侧导航，菜单由路由 `meta` 推导 |
@@ -25,7 +26,7 @@
 | `docs/ui-style.md` | 界面样式规范：色彩、字体、栅格、组件与 Element Plus 变量映射 |
 | `docs/collaboration.md` | 协作总纲：角色、环境、Git 流程、每日节奏、演示方案 |
 | `docs/github-onboarding.md` | GitHub 上手教程：注册、配环境、提交、PR、合并全流程 |
-| `docs/env-setup.md` | 开发环境搭建：空白机器装机清单、数据库配置、局域网联调 |
+| `docs/env-setup.md` | **开发环境搭建（Agent 可执行）**：版本要求、SSH 配置、一键初始化脚本、六项自检、故障表、验收清单 |
 | `docs/remote-access.md` | **远程访问演示环境**：Tailscale 组网接入步骤、验证清单、故障排查，供 Agent 直接执行 |
 | `docs/team.md` | 成员与角色分工 |
 | `docs/plan.md` | 分期计划与里程碑 |
@@ -70,7 +71,7 @@ git switch -c feature/你的拼音名-任务名
 
 ### 启动
 
-首次使用需初始化环境（检查工具链、建虚拟环境、装依赖、生成配置文件）：
+首次使用需初始化环境（检查工具链与版本、建虚拟环境、装依赖、生成配置、建库灌数、自检）：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\setup-dev.ps1
@@ -82,7 +83,9 @@ powershell -ExecutionPolicy Bypass -File scripts\setup-dev.ps1
 powershell -ExecutionPolicy Bypass -File scripts\start-dev.ps1
 ```
 
-脚本会同时拉起后端 8000 与前端 5173，并打印局域网访问地址。也可分别手动执行：
+两个脚本最后都会打印 `PASS` 行：初始化打印 `PASS: 开发环境就绪`，启动打印 `PASS: 开发环境已启动`。没有 `PASS` 说明某一步没通，按输出里的 `FAIL` 提示处理。完整步骤与故障表见 [docs/env-setup.md](docs/env-setup.md)。
+
+脚本会同时拉起后端 8000 与前端 5173，并在确认两者真正可用后打印局域网访问地址。也可分别手动执行：
 
 ```powershell
 # 后端（在 backend 目录）
