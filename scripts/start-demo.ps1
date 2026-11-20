@@ -39,8 +39,14 @@ Start-Process -FilePath $python `
     -ArgumentList '-m', 'uvicorn', 'app.main:app', '--host', '0.0.0.0', '--port', '8000' `
     -WorkingDirectory $backend | Out-Null
 
-Write-Host "启动预览服务 4173 ..." -ForegroundColor Cyan
-Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'npm run preview' -WorkingDirectory $frontend | Out-Null
+Write-Host "启动演示服务 4173 ..." -ForegroundColor Cyan
+$serveScript = Join-Path $PSScriptRoot 'serve-dist.mjs'
+$node = (Get-Command node -ErrorAction SilentlyContinue).Source
+if (-not $node) {
+    Write-Host "[错误] 未找到 node，请确认已安装 Node.js 并在 PATH 中" -ForegroundColor Red
+    exit 1
+}
+Start-Process -FilePath $node -ArgumentList $serveScript, '4173' -WorkingDirectory $root | Out-Null
 
 Start-Sleep -Seconds 5
 
