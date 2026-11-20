@@ -8,14 +8,42 @@
 """
 
 import json
+import socket
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 from ..config import settings
+
+# 出向连通性预检的超时。只用来判断"这台机器到底能不能到 Dify"，
+# 真正的读写仍走 settings.dify_timeout（单轮生成可能要十几秒）。
+CONNECT_TIMEOUT = 3.0
 
 
 class DifyError(Exception):
     """调用 Dify 失败：网络不通、鉴权失败、应用内部报错。"""
+
+
+def _probe() -> None:
+    """TCP 预检：连不上就立刻报错，不要等满 120 秒。
+
+    urllib 的 timeout 同时管连接和读取。主机不可达时（典型是这台机器没连 VPN），
+    连接会一直重试到 timeout，界面上就是助手转两分钟才失败。先用 3 秒握一次手，
+    不通马上给出可操作的提示。
+    """
+    parts = urlsplit(settings.dify_base_url)
+    host = parts.hostname
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+    if not host:
+        raise DifyError("DIFY_BASE_URL 配置有误：%s" % settings.dify_base_url)
+    try:
+        with socket.create_connection((host, port), timeout=CONNECT_TIMEOUT):
+            return
+    except OSError as exc:
+        raise DifyError(
+            "连不上对话服务 %s:%s（%s）。请确认本机已连 VPN；"
+            "若演示用的是另一台机器，见 docs/demo-runbook.md 的转发方案。" % (host, port, exc)
+        ) from exc
 
 
 def _build_request(query: str, conversation_id: str, user: str, mode: str) -> urllib.request.Request:
@@ -59,6 +87,7 @@ def chat(query: str, conversation_id: str = "", user: str = "wms-agent") -> dict
 
     响应里的 conversation_id 必须由调用方保存，下一轮带回来，多轮上下文才接得上。
     """
+    _probe()
     request = _build_request(query, conversation_id, user, "blocking")
     try:
         with urllib.request.urlopen(request, timeout=settings.dify_timeout) as resp:
@@ -81,6 +110,7 @@ def stream(query: str, conversation_id: str = "", user: str = "wms-agent"):
 
     生成器的异常要等到迭代时才抛，所以 try 包住整个迭代过程。
     """
+    _probe()
     request = _build_request(query, conversation_id, user, "streaming")
     try:
         with urllib.request.urlopen(request, timeout=settings.dify_timeout) as resp:
