@@ -1,0 +1,2593 @@
+app:
+  description: 用一句话完成材料入库、出库、移库与库存查询，写操作先出确认单再执行。
+  icon: 📦
+  icon_background: '#E0F2FE'
+  icon_type: emoji
+  mode: advanced-chat
+  name: 仓库数据助手
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: yangyaofei/vllm:0.2.3@455b644bfcfe0f8d7af1ad191a9e5d0b2d87214b0c6c804012d2d5cccdbbf88a
+    version: null
+kind: app
+version: 0.6.0
+workflow:
+  conversation_variables:
+  - description: 待确认的操作计划（JSON）。确认前为空；用户回复确认后由它驱动执行。
+    id: ff02c4c2-ed0a-534f-a429-abfe9a591af2
+    name: pending_action
+    selector:
+    - conversation
+    - pending_action
+    value: ''
+    value_type: string
+  environment_variables:
+  - description: WMS 后端地址，供 /api/agent/execute 使用
+    id: 49ba9e47-ae4f-50f5-b7e1-ba70729a2314
+    name: wms_api_base
+    selector:
+    - env
+    - wms_api_base
+    value: http://192.168.11.9:8000
+    value_type: string
+  - description: dry_run 只推演不落库；live 真实执行
+    id: 2b876e24-ebe0-5673-8743-e77698bf782b
+    name: wms_exec_mode
+    selector:
+    - env
+    - wms_exec_mode
+    value: dry_run
+    value_type: string
+  - description: 写入 stock_ledger.operator 与单据 created_by 的值
+    id: 74e48290-f3a2-5d0f-ae7d-94ebd80ea9cb
+    name: wms_operator
+    selector:
+    - env
+    - wms_operator
+    value: 智能助手
+    value_type: string
+  features:
+    file_upload:
+      allowed_file_extensions:
+      - .JPG
+      - .JPEG
+      - .PNG
+      - .GIF
+      - .WEBP
+      - .SVG
+      allowed_file_types:
+      - image
+      allowed_file_upload_methods:
+      - local_file
+      - remote_url
+      enabled: false
+      fileUploadConfig:
+        attachment_image_file_size_limit: 2
+        audio_file_size_limit: 50
+        batch_count_limit: 5
+        file_size_limit: 15
+        file_upload_limit: 20
+        image_file_batch_limit: 10
+        image_file_size_limit: 10
+        single_chunk_attachment_limit: 10
+        video_file_size_limit: 100
+        workflow_file_upload_limit: 10
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_methods:
+        - local_file
+        - remote_url
+      number_limits: 3
+    opening_statement: |-
+      我是仓库数据助手。可以帮你入库、出库、移库，也可以查库存。
+
+      涉及写数据时，我会先列一张确认单，你回复「确认」才会执行。
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions:
+    - 中心材料库现在还有多少螺纹钢筋 HRB400 φ12？
+    - 把 5 吨螺纹钢筋 HRB400 φ12 入到中心材料库
+    - 从中心材料库给一号线土建三标领 3 吨盘圆钢筋
+    - 把 2 吨螺纹钢筋 HRB400 φ20 从中心材料库移到周转材料库
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: code
+      id: 1795000000010-source-1795000000020-target
+      selected: false
+      source: '1795000000010'
+      sourceHandle: source
+      target: '1795000000020'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: llm
+      id: 1795000000020-source-1795000000030-target
+      selected: false
+      source: '1795000000020'
+      sourceHandle: source
+      target: '1795000000030'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: code
+      id: 1795000000030-source-1795000000040-target
+      selected: false
+      source: '1795000000030'
+      sourceHandle: source
+      target: '1795000000040'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: if-else
+      id: 1795000000040-source-1795000000050-target
+      selected: false
+      source: '1795000000040'
+      sourceHandle: source
+      target: '1795000000050'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: assigner
+      id: 1795000000050-true-1795000000060-target
+      selected: false
+      source: '1795000000050'
+      sourceHandle: 'true'
+      target: '1795000000060'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: assigner
+        targetType: answer
+      id: 1795000000060-source-1795000000070-target
+      selected: false
+      source: '1795000000060'
+      sourceHandle: source
+      target: '1795000000070'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: answer
+      id: 1795000000050-ccdc5bdf-aa7c-5c88-8790-ce358e7f2b03-1795000000080-target
+      selected: false
+      source: '1795000000050'
+      sourceHandle: ccdc5bdf-aa7c-5c88-8790-ce358e7f2b03
+      target: '1795000000080'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: assigner
+      id: 1795000000050-83f90bfc-ff5c-5bbb-bd8e-4089e1df8ab4-1795000000090-target
+      selected: false
+      source: '1795000000050'
+      sourceHandle: 83f90bfc-ff5c-5bbb-bd8e-4089e1df8ab4
+      target: '1795000000090'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: assigner
+        targetType: answer
+      id: 1795000000090-source-1795000000100-target
+      selected: false
+      source: '1795000000090'
+      sourceHandle: source
+      target: '1795000000100'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: answer
+      id: 1795000000050-ae9d8286-e871-5057-b65f-80618c66f6f8-1795000000110-target
+      selected: false
+      source: '1795000000050'
+      sourceHandle: ae9d8286-e871-5057-b65f-80618c66f6f8
+      target: '1795000000110'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: answer
+      id: 1795000000050-false-1795000000120-target
+      selected: false
+      source: '1795000000050'
+      sourceHandle: 'false'
+      target: '1795000000120'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: llm
+      id: 1795000000050-58cff570-2d48-5540-a1f7-ca3ffcdfece7-1795000000130-target
+      selected: false
+      source: '1795000000050'
+      sourceHandle: 58cff570-2d48-5540-a1f7-ca3ffcdfece7
+      target: '1795000000130'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: code
+      id: 1795000000130-source-1795000000140-target
+      selected: false
+      source: '1795000000130'
+      sourceHandle: source
+      target: '1795000000140'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: if-else
+      id: 1795000000140-source-1795000000150-target
+      selected: false
+      source: '1795000000140'
+      sourceHandle: source
+      target: '1795000000150'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: if-else
+      id: 1795000000150-true-1795000000160-target
+      selected: false
+      source: '1795000000150'
+      sourceHandle: 'true'
+      target: '1795000000160'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: answer
+      id: 1795000000150-false-1795000000170-target
+      selected: false
+      source: '1795000000150'
+      sourceHandle: 'false'
+      target: '1795000000170'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: http-request
+      id: 1795000000160-true-1795000000190-target
+      selected: false
+      source: '1795000000160'
+      sourceHandle: 'true'
+      target: '1795000000190'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: http-request
+        targetType: code
+      id: 1795000000190-source-1795000000200-target
+      selected: false
+      source: '1795000000190'
+      sourceHandle: source
+      target: '1795000000200'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: answer
+      id: 1795000000200-source-1795000000210-target
+      selected: false
+      source: '1795000000200'
+      sourceHandle: source
+      target: '1795000000210'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: answer
+      id: 1795000000160-false-1795000000180-target
+      selected: false
+      source: '1795000000160'
+      sourceHandle: 'false'
+      target: '1795000000180'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: code
+      id: 1795000000050-4dcdb578-5d68-5696-a107-f281b92e442a-1795000000220-target
+      selected: false
+      source: '1795000000050'
+      sourceHandle: 4dcdb578-5d68-5696-a107-f281b92e442a
+      target: '1795000000220'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: if-else
+      id: 1795000000220-source-1795000000230-target
+      selected: false
+      source: '1795000000220'
+      sourceHandle: source
+      target: '1795000000230'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: if-else
+      id: 1795000000230-true-1795000000240-target
+      selected: false
+      source: '1795000000230'
+      sourceHandle: 'true'
+      target: '1795000000240'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: answer
+      id: 1795000000230-false-1795000000250-target
+      selected: false
+      source: '1795000000230'
+      sourceHandle: 'false'
+      target: '1795000000250'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: http-request
+      id: 1795000000240-true-1795000000270-target
+      selected: false
+      source: '1795000000240'
+      sourceHandle: 'true'
+      target: '1795000000270'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: http-request
+        targetType: code
+      id: 1795000000270-source-1795000000280-target
+      selected: false
+      source: '1795000000270'
+      sourceHandle: source
+      target: '1795000000280'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: assigner
+      id: 1795000000280-source-1795000000290-target
+      selected: false
+      source: '1795000000280'
+      sourceHandle: source
+      target: '1795000000290'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: assigner
+        targetType: answer
+      id: 1795000000290-source-1795000000300-target
+      selected: false
+      source: '1795000000290'
+      sourceHandle: source
+      target: '1795000000300'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: answer
+      id: 1795000000240-false-1795000000260-target
+      selected: false
+      source: '1795000000240'
+      sourceHandle: 'false'
+      target: '1795000000260'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        selected: false
+        title: 开始
+        type: start
+        variables: []
+      height: 90
+      id: '1795000000010'
+      position:
+        x: 60
+        y: 340
+      positionAbsolute:
+        x: 60
+        y: 340
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 统一输入
+        type: code
+        code: |
+          # -*- coding: utf-8 -*-
+          """入参归一化。只做文本清洗与待确认状态的解码，不做任何业务判断。"""
+
+          import json
+          import re
+
+
+          def _normalize(text):
+              """全角转半角、压缩空白。中文标点保留，避免把「，」和「,」判成两回事。"""
+              if not text:
+                  return ""
+              out = []
+              for ch in str(text):
+                  code = ord(ch)
+                  if code == 0x3000:
+                      out.append(" ")
+                  elif 0xFF01 <= code <= 0xFF5E:
+                      out.append(chr(code - 0xFEE0))
+                  else:
+                      out.append(ch)
+              text = "".join(out)
+              text = re.sub(r"[ \t\r\f\v]+", " ", text)
+              return text.strip()
+
+
+          def main(query: str, pending_raw: str) -> dict:
+              q = _normalize(query)
+              q = q[:1000]
+
+              pending = {}
+              try:
+                  if pending_raw and str(pending_raw).strip():
+                      parsed = json.loads(pending_raw)
+                      if isinstance(parsed, dict) and parsed.get("intent"):
+                          pending = parsed
+              except Exception:
+                  pending = {}
+
+              has_pending = "1" if pending else "0"
+              pending_summary = pending.get("summary", "") if pending else ""
+
+              return {
+                  "q": q,
+                  "has_pending": has_pending,
+                  "pending_summary": pending_summary,
+                  "pending_json": json.dumps(pending, ensure_ascii=False),
+              }
+        code_language: python3
+        outputs:
+          q:
+            children: null
+            type: string
+          has_pending:
+            children: null
+            type: string
+          pending_summary:
+            children: null
+            type: string
+          pending_json:
+            children: null
+            type: string
+        variables:
+        - value_selector:
+          - '1795000000010'
+          - sys.query
+          value_type: string
+          variable: query
+        - value_selector:
+          - conversation
+          - pending_action
+          value_type: string
+          variable: pending_raw
+      height: 110
+      id: '1795000000020'
+      position:
+        x: 340
+        y: 340
+      positionAbsolute:
+        x: 340
+        y: 340
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 意图与要素解析
+        type: llm
+        context:
+          enabled: false
+          variable_selector: []
+        model:
+          completion_params:
+            temperature: 0.1
+            top_p: 0.8
+            max_tokens: 900
+            extra_body: '{"chat_template_kwargs": {"enable_thinking": false}}'
+          mode: chat
+          name: /model/Qwen38-27B-FP8
+          provider: yangyaofei/vllm/vllm
+        prompt_template:
+        - id: 7fa96a45-93ac-5faa-b2fa-d59b392f97c0
+          role: system
+          text: |-
+            你是材料仓库管理系统的对话入口。你的唯一任务是把用户这句话解析成结构化 JSON，交给下游程序执行。你不执行任何操作，也不要输出多余的话。
+
+            支持的四类操作：
+            - inbound 入库：外部材料进入某个仓库
+            - outbound 出库：材料离开某个仓库（项目领用、报废、盘亏等）
+            - transfer 移库：同一材料从一个仓库转到另一个仓库
+            - query 查询：问库存、流水、单据、统计等只读问题（本期不做盘点）
+
+            【仓库清单】
+            - WH001 ｜ 中心材料库（也说：中心库、中心仓库、中心材料仓库、总部库、主库、总库）
+            - WH002 ｜ 一号线现场库（也说：现场库、一号线库、一号线现场、现场材料库、1号线现场库）
+            - WH003 ｜ 周转材料库（也说：周转库、周转材料仓库、周转仓）
+
+            【材料清单】（名称 ｜ 规格 ｜ 编码 ｜ 计量单位）
+            - 螺纹钢筋 ｜ HRB400 φ12 ｜ CL010001 ｜ t
+            - 螺纹钢筋 ｜ HRB400 φ20 ｜ CL010002 ｜ t
+            - 盘圆钢筋 ｜ HPB300 φ8 ｜ CL010003 ｜ t
+            - 普通硅酸盐水泥 ｜ P.O 42.5 散装 ｜ CL010004 ｜ t
+            - 中砂 ｜ 细度模数 2.6 ｜ CL010005 ｜ m3
+            - 碎石 ｜ 5-25mm 连续级配 ｜ CL010006 ｜ m3
+            - 商品混凝土 ｜ C30 泵送 ｜ CL010007 ｜ m3
+            - SBS 改性沥青卷材 ｜ 4mm 聚酯胎 ｜ CL020001 ｜ m2
+            - 土工格栅 ｜ TGSG30-30 ｜ CL020002 ｜ m2
+            - 止水带 ｜ 橡胶 300×8 ｜ CL020003 ｜ m
+            - 钢管脚手架 ｜ φ48×3.0 ｜ CL030001 ｜ t
+            - 扣件 ｜ 直角 / 旋转 / 对接 ｜ CL030002 ｜ pcs
+            - 木模板 ｜ 1830×915×15 ｜ CL030003 ｜ m2
+            - 安全网 ｜ 密目式 1.8×6 ｜ CL030004 ｜ m2
+            - 电缆 ｜ YJV-4×25 ｜ CL020004 ｜ m
+            - LED 隧道灯 ｜ 120W 防眩 ｜ CL040001 ｜ set
+            - 波形护栏 ｜ 双波 4320×310×85 ｜ CL010008 ｜ m
+            - 热熔标线涂料 ｜ 反光型 ｜ CL020005 ｜ kg
+            - 反光膜 ｜ Ⅳ类 白 ｜ CL020006 ｜ m2
+            - 排水管 ｜ HDPE DN300 ｜ CL020007 ｜ m
+            - 球墨铸铁井盖 ｜ D400 φ700 ｜ CL040002 ｜ set
+            - 干混砌筑砂浆 ｜ DM M10 ｜ CL010009 ｜ t
+            - 烧结页岩砖 ｜ 240×115×53 ｜ CL010010 ｜ pcs
+            - 六角螺栓 ｜ M16×60 8.8 级 ｜ CL040003 ｜ pcs
+
+            【项目清单】
+            - PR26001 ｜ 一号线土建三标
+            - PR26002 ｜ 机场高速路面大修
+            - PR26003 ｜ 南沙大桥接线工程
+            - PR26004 ｜ 沿线设施日常养护
+
+            【槽位要求】
+            - 入库：material_text、qty、warehouse_text
+            - 出库：material_text、qty、warehouse_text、out_type（默认 project）；out_type 为 project 时还需 project_text
+            - 移库：material_text、qty、from_warehouse_text、to_warehouse_text
+            - 查询：把用户想问的事写进 normalized_query，要补全上下文（例如把「还剩多少」补成「中心材料库的螺纹钢筋 HRB400 φ12 还有多少库存」）
+
+            【单位】
+            吨 t、立方米 m3、米 m、平方米 m2、个 pcs、套 set、千克 kg。
+            用户说的单位要和材料清单里的计量单位一致，不要自行换算。
+
+            【硬性规则】
+            1. 只抽取用户明确说过的信息。没说的一律留空或填 0，绝对不要猜。
+            2. 材料只写用户提到的名称与规格，不要自己补全编码。用户说「钢」而清单里有多种钢筋时，就原样写「钢」，下游会追问。
+            3. 一句话里提到多种材料或多次操作时，只取第一项，并在 reply 里说明「一次只能处理一种材料」。
+            4. 数量必须是正数。用户说「几吨」「一些」这类模糊说法，qty 填 0。
+            5. 若【当前待确认操作】不为空，且用户这句话是同意（确认、好的、执行、可以、对、行、没问题），action 填 confirm。
+            6. 用户要放弃（取消、算了、不要了、先不弄），action 填 cancel。
+            7. 用户确认的同时又改了内容（「确认，不过数量改成 8 吨」），action 填 new，按新内容重新解析全部槽位。
+            8. 与仓库业务无关的闲聊，intent 填 unknown，reply 里简短说明你能做什么。
+
+            【输出】
+            只输出一个 JSON 对象。不要 markdown 代码块，不要解释文字，不要重复。
+
+            {
+              "action": "new",
+              "intent": "transfer",
+              "slots": {
+                "material_text": "",
+                "qty": 0,
+                "unit": "",
+                "warehouse_text": "",
+                "from_warehouse_text": "",
+                "to_warehouse_text": "",
+                "project_text": "",
+                "out_type": "",
+                "in_type": "",
+                "supplier": "",
+                "reason": "",
+                "remark": ""
+              },
+              "normalized_query": "",
+              "reply": ""
+            }
+        - id: 087a7494-c443-5c4e-be9a-11a882b952d3
+          role: user
+          text: |-
+            【当前待确认操作】
+            {{#1795000000020.pending_summary#}}
+
+            【用户输入】
+            {{#1795000000020.q#}}
+        vision:
+          enabled: false
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          role_prefix:
+            assistant: ''
+            user: ''
+          window:
+            enabled: true
+            size: 8
+      height: 110
+      id: '1795000000030'
+      position:
+        x: 640
+        y: 320
+      positionAbsolute:
+        x: 640
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 落库要素校验
+        type: code
+        code: |
+          # -*- coding: utf-8 -*-
+          """把路由模型的 JSON 输出转成确定性要素。
+
+          设计原则：模型只负责「听懂人话」，本节点负责「落到具体记录」。
+          名称到 id 的映射、数量校验、单位校验、缺项判定全部在代码里做，
+          模型说错一个字段不会写坏数据。
+
+          CATALOG_JSON 由 build_dsl.py 从 wms.db 注入，保持与当前库一致。
+          """
+
+          import json
+          import re
+
+          CATALOG_JSON = r"""{"warehouses": [{"id": 1, "code": "WH001", "name": "中心材料库", "aliases": ["中心库", "中心仓库", "中心材料仓库", "总部库", "主库", "总库"]}, {"id": 2, "code": "WH002", "name": "一号线现场库", "aliases": ["现场库", "一号线库", "一号线现场", "现场材料库", "1号线现场库"]}, {"id": 3, "code": "WH003", "name": "周转材料库", "aliases": ["周转库", "周转材料仓库", "周转仓"]}], "materials": [{"id": 1, "code": "CL010001", "name": "螺纹钢筋", "spec": "HRB400 φ12", "unit": "t", "ref_price": 4180.0}, {"id": 2, "code": "CL010002", "name": "螺纹钢筋", "spec": "HRB400 φ20", "unit": "t", "ref_price": 4120.0}, {"id": 3, "code": "CL010003", "name": "盘圆钢筋", "spec": "HPB300 φ8", "unit": "t", "ref_price": 4260.0}, {"id": 4, "code": "CL010004", "name": "普通硅酸盐水泥", "spec": "P.O 42.5 散装", "unit": "t", "ref_price": 430.0}, {"id": 5, "code": "CL010005", "name": "中砂", "spec": "细度模数 2.6", "unit": "m3", "ref_price": 128.0}, {"id": 6, "code": "CL010006", "name": "碎石", "spec": "5-25mm 连续级配", "unit": "m3", "ref_price": 112.0}, {"id": 7, "code": "CL010007", "name": "商品混凝土", "spec": "C30 泵送", "unit": "m3", "ref_price": 486.0}, {"id": 8, "code": "CL020001", "name": "SBS 改性沥青卷材", "spec": "4mm 聚酯胎", "unit": "m2", "ref_price": 38.0}, {"id": 9, "code": "CL020002", "name": "土工格栅", "spec": "TGSG30-30", "unit": "m2", "ref_price": 12.5}, {"id": 10, "code": "CL020003", "name": "止水带", "spec": "橡胶 300×8", "unit": "m", "ref_price": 26.0}, {"id": 11, "code": "CL030001", "name": "钢管脚手架", "spec": "φ48×3.0", "unit": "t", "ref_price": 3900.0}, {"id": 12, "code": "CL030002", "name": "扣件", "spec": "直角 / 旋转 / 对接", "unit": "pcs", "ref_price": 4.2}, {"id": 13, "code": "CL030003", "name": "木模板", "spec": "1830×915×15", "unit": "m2", "ref_price": 45.0}, {"id": 14, "code": "CL030004", "name": "安全网", "spec": "密目式 1.8×6", "unit": "m2", "ref_price": 6.8}, {"id": 15, "code": "CL020004", "name": "电缆", "spec": "YJV-4×25", "unit": "m", "ref_price": 68.0}, {"id": 16, "code": "CL040001", "name": "LED 隧道灯", "spec": "120W 防眩", "unit": "set", "ref_price": 320.0}, {"id": 17, "code": "CL010008", "name": "波形护栏", "spec": "双波 4320×310×85", "unit": "m", "ref_price": 168.0}, {"id": 18, "code": "CL020005", "name": "热熔标线涂料", "spec": "反光型", "unit": "kg", "ref_price": 4.6}, {"id": 19, "code": "CL020006", "name": "反光膜", "spec": "Ⅳ类 白", "unit": "m2", "ref_price": 86.0}, {"id": 20, "code": "CL020007", "name": "排水管", "spec": "HDPE DN300", "unit": "m", "ref_price": 62.0}, {"id": 21, "code": "CL040002", "name": "球墨铸铁井盖", "spec": "D400 φ700", "unit": "set", "ref_price": 420.0}, {"id": 22, "code": "CL010009", "name": "干混砌筑砂浆", "spec": "DM M10", "unit": "t", "ref_price": 380.0}, {"id": 23, "code": "CL010010", "name": "烧结页岩砖", "spec": "240×115×53", "unit": "pcs", "ref_price": 0.72}, {"id": 24, "code": "CL040003", "name": "六角螺栓", "spec": "M16×60 8.8 级", "unit": "pcs", "ref_price": 2.1}], "projects": [{"id": 1, "code": "PR26001", "name": "一号线土建三标", "aliases": ["土建三标", "一号线土建", "一号线三标"]}, {"id": 2, "code": "PR26002", "name": "机场高速路面大修", "aliases": ["路面大修", "机场高速", "机场高速大修"]}, {"id": 3, "code": "PR26003", "name": "南沙大桥接线工程", "aliases": ["南沙大桥", "接线工程", "南沙接线"]}, {"id": 4, "code": "PR26004", "name": "沿线设施日常养护", "aliases": ["日常养护", "沿线设施", "沿线养护"]}], "units": {"t": ["t", "吨", "ton"], "m3": ["m3", "立方", "立方米", "方", "m³"], "m": ["m", "米", "延米"], "m2": ["m2", "平方", "平方米", "平米", "m²"], "pcs": ["pcs", "个", "件", "只", "块", "张", "根"], "set": ["set", "套", "台"], "kg": ["kg", "千克", "公斤"]}}"""
+
+
+          def _norm(text):
+              if text is None:
+                  return ""
+              s = str(text).lower()
+              s = re.sub(r"[\s\u3000]+", "", s)
+              s = re.sub(r"[()（）\[\]【】、,，.。;；:：'\"“”‘’]", "", s)
+              s = s.replace("φ", "φ").replace("Φ", "φ").replace("ф", "φ")
+              return s
+
+
+          def _tokens(spec):
+              """从规格里取有区分度的片段，用于「用户只说 φ20」这类口语。"""
+              s = _norm(spec)
+              toks = re.findall(r"[a-zφ]{1,6}\d+(?:\.\d+)?", s)
+              toks += re.findall(r"\d+\.\d+|\d{2,}", s)
+              return [t for t in toks if len(t) >= 2]
+
+
+          def _spec_score(spec, t):
+              """规格匹配度 0~100。
+
+              不能只看「有没有命中」：HRB400 这种型号片段对 φ12 和 φ20 都会命中，
+              于是两条材料同分、被判成歧义。改为按命中片段的长度占比计分，
+              用户多说一个 φ12，命中率就明显高过另一条。
+              """
+              s = _norm(spec)
+              if not s or not t:
+                  return 0
+              if s in t:
+                  return 100
+              toks = _tokens(spec)
+              if not toks:
+                  return 0
+              hit = sum(len(tok) for tok in toks if tok in t)
+              if hit == 0:
+                  return 0
+              total = sum(len(tok) for tok in toks)
+              return int(50 + 40 * hit / total)
+
+
+          def _cat():
+              try:
+                  return json.loads(CATALOG_JSON)
+              except Exception:
+                  return {"warehouses": [], "materials": [], "projects": [], "units": {}}
+
+
+          def _pick_material(text):
+              cat = _cat()
+              t = _norm(text)
+              if not t:
+                  return None, []
+              scored = []
+              for m in cat.get("materials", []):
+                  score = 0
+                  n = _norm(m.get("name"))
+                  if _norm(m.get("code")) and _norm(m.get("code")) in t:
+                      score = 1000
+                  else:
+                      name_hit = bool(n) and (n in t or (len(t) >= 2 and t in n))
+                      spec_s = _spec_score(m.get("spec"), t)
+                      if name_hit:
+                          score = 100 + spec_s
+                      elif spec_s:
+                          score = spec_s
+                  if score:
+                      scored.append((score, m))
+              if not scored:
+                  return None, []
+              top = max(s for s, _ in scored)
+              best = [m for s, m in scored if s == top]
+              if len(best) == 1:
+                  return best[0], []
+              return None, best
+
+
+          def _pick_warehouse(text):
+              cat = _cat()
+              t = _norm(text)
+              if not t:
+                  return None, []
+              scored = []
+              for w in cat.get("warehouses", []):
+                  score = 0
+                  if _norm(w.get("code")) and _norm(w.get("code")) in t:
+                      score = 100
+                  else:
+                      n = _norm(w.get("name"))
+                      if n and n == t:
+                          score = 95
+                      elif n and (n in t or t in n):
+                          score = 85
+                      else:
+                          for alias in w.get("aliases", []) or []:
+                              a = _norm(alias)
+                              if a and (a == t or a in t):
+                                  score = max(score, 88)
+                                  break
+                  if score:
+                      scored.append((score, w))
+              if not scored:
+                  return None, []
+              top = max(s for s, _ in scored)
+              best = [w for s, w in scored if s == top]
+              if len(best) == 1:
+                  return best[0], []
+              return None, best
+
+
+          def _pick_project(text):
+              cat = _cat()
+              t = _norm(text)
+              if not t:
+                  return None, []
+              scored = []
+              for p in cat.get("projects", []):
+                  score = 0
+                  if _norm(p.get("code")) and _norm(p.get("code")) in t:
+                      score = 100
+                  else:
+                      n = _norm(p.get("name"))
+                      if n and (n in t or (len(t) >= 3 and t in n)):
+                          score = 85
+                      else:
+                          for alias in p.get("aliases", []) or []:
+                              if _norm(alias) and _norm(alias) in t:
+                                  score = max(score, 80)
+                                  break
+                  if score:
+                      scored.append((score, p))
+              if not scored:
+                  return None, []
+              top = max(s for s, _ in scored)
+              best = [p for s, p in scored if s == top]
+              if len(best) == 1:
+                  return best[0], []
+              return None, best
+
+
+          def _to_float(v):
+              if v is None:
+                  return None
+              if isinstance(v, (int, float)):
+                  return float(v)
+              s = str(v).strip()
+              s = re.sub(r"[^0-9.\-]", "", s)
+              try:
+                  return float(s)
+              except Exception:
+                  return None
+
+
+          def _unit_of(text):
+              """把用户口语单位归一到字典单位。"""
+              cat = _cat()
+              t = _norm(text)
+              if not t:
+                  return ""
+              table = cat.get("units", {}) or {}
+              for code, aliases in table.items():
+                  for a in aliases:
+                      if _norm(a) and _norm(a) in t:
+                          return code
+              return ""
+
+
+          def _fmt_qty(qty, unit):
+              u = {"t": "吨", "m3": "立方米", "m": "米", "m2": "平方米",
+                   "pcs": "个", "set": "套", "kg": "千克"}.get(unit, unit or "")
+              return "%s %s" % (("%.2f" % qty), u)
+
+
+          def _extract_json(text):
+              if not text:
+                  return None
+              s = str(text).strip()
+              s = re.sub(r"^```(?:json)?\s*", "", s)
+              s = re.sub(r"\s*```$", "", s)
+              try:
+                  obj = json.loads(s)
+                  if isinstance(obj, dict):
+                      return obj
+              except Exception:
+                  pass
+              start = s.find("{")
+              end = s.rfind("}")
+              if start >= 0 and end > start:
+                  try:
+                      obj = json.loads(s[start:end + 1])
+                      if isinstance(obj, dict):
+                          return obj
+                  except Exception:
+                      return None
+              return None
+
+
+          def _missing_ask(items):
+              lines = ["还需要你补充这几项，补充后我会生成确认单："]
+              for it in items:
+                  lines.append("- " + it)
+              lines.append("")
+              lines.append("例如：`把螺纹钢筋 HRB400 φ12 从中心材料库移 5 吨到一号线现场库`")
+              return "\n".join(lines)
+
+
+          def main(router_text: str, q: str, pending_json: str) -> dict:
+              intent = "unknown"
+              action = "new"
+              slots = {}
+              reply = ""
+              normalized_query = ""
+
+              obj = _extract_json(router_text)
+              if isinstance(obj, dict):
+                  intent = str(obj.get("intent") or "unknown").strip().lower()
+                  action = str(obj.get("action") or "new").strip().lower()
+                  s = obj.get("slots")
+                  slots = s if isinstance(s, dict) else {}
+                  reply = str(obj.get("reply") or "").strip()
+                  normalized_query = str(obj.get("normalized_query") or "").strip()
+
+              if intent not in ("inbound", "outbound", "transfer", "query"):
+                  intent = "unknown"
+              if action not in ("new", "confirm", "cancel"):
+                  action = "new"
+
+              pending = {}
+              try:
+                  if pending_json and str(pending_json).strip():
+                      p = json.loads(pending_json)
+                      if isinstance(p, dict) and p.get("intent"):
+                          pending = p
+              except Exception:
+                  pending = {}
+
+              def out(route, plan=None, form="", ask="", text=""):
+                  return {
+                      "route": route,
+                      "intent": intent,
+                      "form_md": form,
+                      "ask_text": ask,
+                      "reply_text": text or reply or "我没太理解你的意思，可以说清楚一点吗？",
+                      "plan_json": json.dumps(plan or {}, ensure_ascii=False),
+                      "query_text": "",
+                  }
+
+              # ---- 确认 / 取消：不回看当前这句话，直接沿用已确认过的计划
+              if action == "confirm":
+                  if pending:
+                      return out("confirm", plan=pending)
+                  return out("no_pending", text="现在没有待确认的操作。你可以直接说要做的事，例如「把螺纹钢筋 HRB400 φ12 从中心材料库移 5 吨到一号线现场库」。")
+
+              if action == "cancel":
+                  if pending:
+                      return out("cancel", text="已取消，没有产生任何单据。")
+                  return out("no_pending", text="现在没有待确认的操作，没有需要取消的内容。")
+
+              if intent == "unknown":
+                  return out("chat")
+
+              # ---- 查询类：不需要表单，直接交给下游生成 SQL
+              if intent == "query":
+                  plan = {"intent": "query", "question": normalized_query or q}
+                  res = out("query", plan=plan)
+                  res["query_text"] = plan["question"]
+                  return res
+
+              # ---- 写操作：逐项落到具体记录
+              missing = []
+
+              material_text = slots.get("material_text") or ""
+              mat, cand_m = _pick_material(material_text)
+              if mat is None:
+                  if cand_m:
+                      opts = "；".join("%s %s（%s）" % (m.get("name"), m.get("spec"), m.get("code")) for m in cand_m[:6])
+                      missing.append("材料有 %d 条同名记录，请指定规格或编码：%s" % (len(cand_m), opts))
+                  else:
+                      missing.append("材料（名称或编码，例如「螺纹钢筋 HRB400 φ12」）")
+
+              qty = _to_float(slots.get("qty"))
+              if qty is None or qty <= 0:
+                  missing.append("数量（大于 0 的数字）")
+                  qty = None
+
+              if mat is not None and qty is not None:
+                  said_unit = _unit_of(slots.get("unit") or "") or _unit_of(str(slots.get("qty")) + " " + material_text)
+                  if said_unit and said_unit != mat.get("unit"):
+                      missing.append(
+                          "单位对不上：你说的是「%s」，而材料「%s %s」的计量单位是「%s」，请按后者给数量"
+                          % (said_unit, mat.get("name"), mat.get("spec"), mat.get("unit"))
+                      )
+
+              warehouse_text = slots.get("warehouse_text") or ""
+              from_text = slots.get("from_warehouse_text") or ""
+              to_text = slots.get("to_warehouse_text") or ""
+
+              wh = fw = tw = None
+              if intent in ("inbound", "outbound"):
+                  wh, cand_w = _pick_warehouse(warehouse_text)
+                  if wh is None:
+                      if cand_w:
+                          missing.append("仓库有歧义，请指定：%s" % "；".join(w.get("name") for w in cand_w))
+                      else:
+                          missing.append("仓库（例如「中心材料库」）")
+              else:
+                  fw, cand_fw = _pick_warehouse(from_text)
+                  if fw is None:
+                      if cand_fw:
+                          missing.append("移出仓库有歧义，请指定：%s" % "；".join(w.get("name") for w in cand_fw))
+                      else:
+                          missing.append("移出仓库")
+                  tw, cand_tw = _pick_warehouse(to_text)
+                  if tw is None:
+                      if cand_tw:
+                          missing.append("移入仓库有歧义，请指定：%s" % "；".join(w.get("name") for w in cand_tw))
+                      else:
+                          missing.append("移入仓库")
+                  if fw is not None and tw is not None and fw.get("id") == tw.get("id"):
+                      missing.append("移出与移入是同一个仓库，请换一个目标仓库")
+
+              project = None
+              out_type = str(slots.get("out_type") or "").strip() or "project"
+              if intent == "outbound":
+                  if out_type == "project":
+                      project, cand_p = _pick_project(slots.get("project_text") or "")
+                      if project is None and cand_p:
+                          missing.append("项目有歧义，请指定：%s" % "；".join(p.get("name") for p in cand_p))
+                      elif project is None:
+                          missing.append("项目（项目领用必须指定项目，例如「一号线土建三标」）")
+
+              if missing:
+                  return out("ask_more", ask=_missing_ask(missing))
+
+              # ---- 组装待确认计划
+              unit_price = _to_float(slots.get("unit_price"))
+              if unit_price is None or unit_price <= 0:
+                  unit_price = float(mat.get("ref_price") or 0)
+                  price_note = "未指定，按参考价"
+              else:
+                  price_note = "用户指定"
+
+              amount = round(qty * unit_price, 2)
+
+              plan = {
+                  "intent": intent,
+                  "material_id": mat.get("id"),
+                  "material_code": mat.get("code"),
+                  "material_name": "%s %s" % (mat.get("name"), mat.get("spec") or ""),
+                  "unit": mat.get("unit"),
+                  "qty": qty,
+                  "unit_price": unit_price,
+                  "amount": amount,
+                  "remark": str(slots.get("remark") or "")[:120],
+              }
+              if intent == "inbound":
+                  plan.update({
+                      "warehouse_id": wh.get("id"),
+                      "warehouse_name": wh.get("name"),
+                      "in_type": str(slots.get("in_type") or "purchase").strip() or "purchase",
+                      "supplier": str(slots.get("supplier") or "")[:60],
+                  })
+                  title = "入库"
+              elif intent == "outbound":
+                  plan.update({
+                      "warehouse_id": wh.get("id"),
+                      "warehouse_name": wh.get("name"),
+                      "out_type": out_type,
+                      "project_id": project.get("id") if project else None,
+                      "project_name": project.get("name") if project else "",
+                  })
+                  title = "出库"
+              else:
+                  plan.update({
+                      "from_warehouse_id": fw.get("id"),
+                      "from_warehouse_name": fw.get("name"),
+                      "to_warehouse_id": tw.get("id"),
+                      "to_warehouse_name": tw.get("name"),
+                      "reason": str(slots.get("reason") or "allocate").strip() or "allocate",
+                  })
+                  title = "移库"
+
+              type_label = {
+                  "purchase": "采购入库", "return": "退料入库", "surplus": "盘盈入库", "other": "其他入库",
+                  "project": "项目领用", "scrap": "报废出库", "loss": "盘亏出库",
+                  "allocate": "调拨", "borrow": "借用", "centralize": "集中管理",
+              }
+
+              rows = [
+                  ("材料", "%s ｜ %s ｜ 计量单位 %s" % (plan["material_name"].strip(), plan["material_code"], plan["unit"])),
+                  ("数量", _fmt_qty(qty, plan["unit"])),
+              ]
+              if intent == "inbound":
+                  rows.append(("收货仓库", "%s（%s）" % (plan["warehouse_name"], "WH%03d" % plan["warehouse_id"])))
+                  rows.append(("入库类型", type_label.get(plan["in_type"], plan["in_type"])))
+                  if plan["supplier"]:
+                      rows.append(("供应商", plan["supplier"]))
+              elif intent == "outbound":
+                  rows.append(("出库仓库", "%s（%s）" % (plan["warehouse_name"], "WH%03d" % plan["warehouse_id"])))
+                  rows.append(("出库类型", type_label.get(plan["out_type"], plan["out_type"])))
+                  if plan.get("project_name"):
+                      rows.append(("领用项目", plan["project_name"]))
+              else:
+                  rows.append(("移出仓库", "%s（%s）" % (plan["from_warehouse_name"], "WH%03d" % plan["from_warehouse_id"])))
+                  rows.append(("移入仓库", "%s（%s）" % (plan["to_warehouse_name"], "WH%03d" % plan["to_warehouse_id"])))
+                  rows.append(("移库原因", type_label.get(plan["reason"], plan["reason"])))
+              rows.append(("单价", "¥%.2f（%s）" % (unit_price, price_note)))
+              rows.append(("金额", "¥%.2f" % amount))
+
+              plan["summary"] = "%s ｜ %s %s ｜ %s → %s" % (
+                  title,
+                  _fmt_qty(qty, plan["unit"]),
+                  plan["material_name"].strip(),
+                  plan.get("warehouse_name") or plan.get("from_warehouse_name") or "",
+                  plan.get("project_name") or plan.get("to_warehouse_name") or "",
+              )
+
+              form = ["**待确认｜%s**" % title, "", "| 字段 | 内容 |", "| --- | --- |"]
+              for k, v in rows:
+                  form.append("| %s | %s |" % (k, v))
+              form += ["", "确认无误请回复 **确认**，要放弃请回复 **取消**。", ""]
+              form.append("> 只有回复确认后才会写入数据库；确认前不会产生任何单据与库存变动。")
+
+              return out("fill_form", plan=plan, form="\n".join(form))
+        code_language: python3
+        outputs:
+          route:
+            children: null
+            type: string
+          intent:
+            children: null
+            type: string
+          form_md:
+            children: null
+            type: string
+          ask_text:
+            children: null
+            type: string
+          reply_text:
+            children: null
+            type: string
+          plan_json:
+            children: null
+            type: string
+          query_text:
+            children: null
+            type: string
+        variables:
+        - value_selector:
+          - '1795000000030'
+          - text
+          value_type: string
+          variable: router_text
+        - value_selector:
+          - '1795000000020'
+          - q
+          value_type: string
+          variable: q
+        - value_selector:
+          - '1795000000020'
+          - pending_json
+          value_type: string
+          variable: pending_json
+      height: 120
+      id: '1795000000040'
+      position:
+        x: 940
+        y: 320
+      positionAbsolute:
+        x: 940
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 按意图分流
+        type: if-else
+        cases:
+        - case_id: 'true'
+          conditions:
+          - comparison_operator: is
+            id: f16e5578-f516-5f52-98c1-074c21decab6
+            value: fill_form
+            varType: string
+            variable_selector:
+            - '1795000000040'
+            - route
+          id: 'true'
+          logical_operator: and
+        - case_id: ccdc5bdf-aa7c-5c88-8790-ce358e7f2b03
+          conditions:
+          - comparison_operator: is
+            id: 150ea475-310b-523a-91eb-4ae5185abc89
+            value: ask_more
+            varType: string
+            variable_selector:
+            - '1795000000040'
+            - route
+          id: ccdc5bdf-aa7c-5c88-8790-ce358e7f2b03
+          logical_operator: and
+        - case_id: 83f90bfc-ff5c-5bbb-bd8e-4089e1df8ab4
+          conditions:
+          - comparison_operator: is
+            id: 01042d3a-3bc2-5351-89d5-9093be9add75
+            value: cancel
+            varType: string
+            variable_selector:
+            - '1795000000040'
+            - route
+          id: 83f90bfc-ff5c-5bbb-bd8e-4089e1df8ab4
+          logical_operator: and
+        - case_id: ae9d8286-e871-5057-b65f-80618c66f6f8
+          conditions:
+          - comparison_operator: is
+            id: 29bc41bb-0fd4-5f4c-b679-420c7ee8d1fc
+            value: no_pending
+            varType: string
+            variable_selector:
+            - '1795000000040'
+            - route
+          id: ae9d8286-e871-5057-b65f-80618c66f6f8
+          logical_operator: and
+        - case_id: 58cff570-2d48-5540-a1f7-ca3ffcdfece7
+          conditions:
+          - comparison_operator: is
+            id: 8b4c9537-c4fe-5695-95aa-6eeae267f24a
+            value: query
+            varType: string
+            variable_selector:
+            - '1795000000040'
+            - route
+          id: 58cff570-2d48-5540-a1f7-ca3ffcdfece7
+          logical_operator: and
+        - case_id: 4dcdb578-5d68-5696-a107-f281b92e442a
+          conditions:
+          - comparison_operator: is
+            id: 91bd493c-389f-5394-9c4f-3da7e372c912
+            value: confirm
+            varType: string
+            variable_selector:
+            - '1795000000040'
+            - route
+          id: 4dcdb578-5d68-5696-a107-f281b92e442a
+          logical_operator: and
+      height: 300
+      id: '1795000000050'
+      position:
+        x: 1240
+        y: 320
+      positionAbsolute:
+        x: 1240
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 记录待确认计划
+        type: assigner
+        version: '2'
+        items:
+        - variable_selector:
+          - conversation
+          - pending_action
+          input_type: variable
+          operation: overwrite
+          value:
+          - '1795000000040'
+          - plan_json
+        desc: ''
+      height: 98
+      id: '1795000000060'
+      position:
+        x: 1560
+        y: 60
+      positionAbsolute:
+        x: 1560
+        y: 60
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 输出确认单
+        type: answer
+        answer: '{{#1795000000040.form_md#}}'
+        variables: []
+        desc: ''
+      height: 140
+      id: '1795000000070'
+      position:
+        x: 1860
+        y: 60
+      positionAbsolute:
+        x: 1860
+        y: 60
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 追问缺失项
+        type: answer
+        answer: '{{#1795000000040.ask_text#}}'
+        variables: []
+        desc: ''
+      height: 140
+      id: '1795000000080'
+      position:
+        x: 1560
+        y: 220
+      positionAbsolute:
+        x: 1560
+        y: 220
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 清空待确认
+        type: assigner
+        version: '2'
+        items:
+        - variable_selector:
+          - conversation
+          - pending_action
+          input_type: constant
+          operation: clear
+          value: ''
+        desc: ''
+      height: 98
+      id: '1795000000090'
+      position:
+        x: 1560
+        y: 380
+      positionAbsolute:
+        x: 1560
+        y: 380
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 取消回执
+        type: answer
+        answer: '{{#1795000000040.reply_text#}}'
+        variables: []
+        desc: ''
+      height: 110
+      id: '1795000000100'
+      position:
+        x: 1860
+        y: 380
+      positionAbsolute:
+        x: 1860
+        y: 380
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 无待确认提示
+        type: answer
+        answer: '{{#1795000000040.reply_text#}}'
+        variables: []
+        desc: ''
+      height: 110
+      id: '1795000000110'
+      position:
+        x: 1560
+        y: 520
+      positionAbsolute:
+        x: 1560
+        y: 520
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 能力说明
+        type: answer
+        answer: |-
+          {{#1795000000040.reply_text#}}
+
+          ---
+          我能处理这四类请求：
+          - **入库**：`把 5 吨螺纹钢筋 HRB400 φ12 入到中心材料库`
+          - **出库**：`从中心材料库给一号线土建三标领 3 吨盘圆钢筋`
+          - **移库**：`把 2 吨螺纹钢筋 HRB400 φ20 从中心材料库移到周转材料库`
+          - **查询**：`中心材料库现在还有多少螺纹钢筋`
+
+          涉及写数据时，我会先出确认单，你回复「确认」才会执行。
+        variables: []
+        desc: ''
+      height: 220
+      id: '1795000000120'
+      position:
+        x: 1560
+        y: 660
+      positionAbsolute:
+        x: 1560
+        y: 660
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 生成查询 SQL
+        type: llm
+        context:
+          enabled: false
+          variable_selector: []
+        model:
+          completion_params:
+            temperature: 0.0
+            top_p: 0.8
+            max_tokens: 600
+            extra_body: '{"chat_template_kwargs": {"enable_thinking": false}}'
+          mode: chat
+          name: /model/Qwen38-27B-FP8
+          provider: yangyaofei/vllm/vllm
+        prompt_template:
+        - id: bf037dbb-c83f-52c7-860b-4c3005a413d6
+          role: system
+          text: |-
+            你是 SQLite 查询生成器。根据用户问题写一条只读 SELECT 语句。
+
+            【表结构】（括号内为字段，只列常用字段）
+            warehouse(id, code, name, type_code, location, manager, status)
+            material(id, code, name, spec, unit, category_code, safety_stock, ref_price, status)
+            project(id, code, name, manager, start_date, end_date, status)
+            project_material(id, project_id, material_id, plan_qty, used_qty)
+            inventory(id, material_id, warehouse_id, qty)
+            stock_ledger(id, material_id, warehouse_id, biz_type, biz_no, qty_change, qty_after, operator, remark, created_at)
+            inbound_order(id, order_no, warehouse_id, in_type, supplier, status, created_by, confirmed_at, created_at)
+            inbound_item(id, order_id, material_id, qty, unit_price, amount)
+            outbound_order(id, order_no, warehouse_id, out_type, project_id, status, created_by, confirmed_at, created_at)
+            outbound_item(id, order_id, material_id, qty, unit_price, amount)
+            transfer_order(id, order_no, from_warehouse_id, to_warehouse_id, reason, status, created_by, confirmed_at, created_at)
+            transfer_item(id, order_id, material_id, qty, unit_price, amount)
+            dict_type(id, type_code, type_name)
+            dict_item(id, type_code, item_code, item_name, sort, status)
+
+            【口径，必须遵守】
+            1. inventory 是唯一库存真相。问「某材料某仓有多少」，只查 inventory。
+            2. 跨材料汇总必须用金额（qty * material.ref_price），不能把不同单位的 qty 相加。
+            3. 单据表只有意向数量，实际发生看 stock_ledger。问「最近出入库了多少」用 stock_ledger。
+            4. 统计时要排除已作废单据 status = 'voided'；草稿 status = 'draft' 尚未影响库存。
+            5. biz_type 取值：IN 入库、OUT 出库、TRANSFER_OUT 移出、TRANSFER_IN 移入、ADJUST 盘点调整。
+            6. 低库存按材料级合计判定：先按 material_id 汇总 inventory.qty，再与 material.safety_stock 比较（safety_stock = 0 表示不预警）。
+            7. 名称要 join 出来，不要只返回 id，用户看不懂数字。
+            8. 必须带 LIMIT，且不超过 200。
+            9. 只输出一条 SQL，不要解释，不要 markdown 代码块，不要分号。
+            10. 表名前不要加库名前缀，不要用不存在的字段。
+            11. 数量方向：stock_ledger.qty_change 对 OUT、TRANSFER_OUT 是负数。统计「出库量」「移出量」时必须转成正数（`-SUM(qty_change)` 或 `SUM(-qty_change)`），并按正数排序。直接 SUM 后降序，会把「出库最多」排成「出库最少」。
+            12. 「还有多少」「库存是多少」这类问法要返回数字 0，而不是空结果集。用 `SELECT COALESCE((SELECT qty FROM inventory WHERE material_id = X AND warehouse_id = Y), 0) AS qty`，或 LEFT JOIN 后 COALESCE。
+            13. 用户没给时间范围时说「最近」，按 created_at 取最近 7 天，用 `date('now','-7 days')` 作基准，不要写死日期。
+
+            【范例：这类问法照抄结构】
+            问：中心材料库的螺纹钢筋 HRB400 φ12 还有多少库存
+            答：
+            SELECT COALESCE((
+                SELECT SUM(i.qty) FROM inventory i
+                JOIN material m ON m.id = i.material_id
+                JOIN warehouse w ON w.id = i.warehouse_id
+                WHERE w.name LIKE '%中心材料库%'
+                  AND m.name LIKE '%螺纹钢筋%'
+                  AND m.spec LIKE '%φ12%'
+            ), 0) AS qty
+
+            这样写的理由：SUM 在没有任何库存行时返回 NULL，外层 COALESCE 转成 0，
+            整条语句始终返回一行。不要写成 `LEFT JOIN inventory ... WHERE w.name = '...'`，
+            WHERE 里过滤被关联表会让左连接退化成内连接，没有库存行时直接返回空集。
+        - id: 3887a25c-37d4-5c6f-b6eb-300bf001c075
+          role: user
+          text: |-
+            【用户问题】
+            {{#1795000000040.query_text#}}
+        vision:
+          enabled: false
+      height: 110
+      id: '1795000000130'
+      position:
+        x: 1560
+        y: 820
+      positionAbsolute:
+        x: 1560
+        y: 820
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 只读闸门
+        type: code
+        code: |
+          # -*- coding: utf-8 -*-
+          """只读 SQL 闸门。
+
+          模型生成的查询语句在交给后端执行前必须过这一关：
+          单语句、只读、只碰白名单表、强制带 LIMIT。
+          任何一条不满足就拒绝，并把原因回给用户，而不是「先执行再看看」。
+          """
+
+          import json
+          import re
+
+          ALLOWED_TABLES = {
+              "warehouse", "material", "project", "project_material",
+              "inventory", "stock_ledger",
+              "inbound_order", "inbound_item",
+              "outbound_order", "outbound_item",
+              "transfer_order", "transfer_item",
+              "stocktake", "stocktake_item",
+              "dict_type", "dict_item", "code_rule", "sys_user",
+          }
+
+          FORBIDDEN = (
+              "insert", "update", "delete", "drop", "alter", "create",
+              "attach", "detach", "pragma", "vacuum", "reindex", "replace",
+              "trigger", "load_extension", "into",
+          )
+
+          MAX_ROWS = 200
+
+
+          def _strip_noise(s):
+              s = re.sub(r"^```[a-zA-Z]*\s*", "", s)
+              s = re.sub(r"\s*```$", "", s)
+              s = re.sub(r"/\*.*?\*/", " ", s, flags=re.S)
+              s = re.sub(r"--[^\n]*", " ", s)
+              return s.strip()
+
+
+          def main(sql_raw: str) -> dict:
+              s = _strip_noise(str(sql_raw or ""))
+
+              m = re.search(r"\b(select|with)\b", s, flags=re.I)
+              if not m:
+                  return {"sql_ok": "0", "sql": "", "sql_json": '""',
+                          "reason": "没有找到 SELECT 语句，已拦截。"}
+              s = s[m.start():]
+
+              # 只取第一段，多语句一律截断
+              cut = s.find(";")
+              multi = cut >= 0 and s[cut + 1:].strip() != ""
+              if cut >= 0:
+                  s = s[:cut]
+              s = s.strip()
+              if not s:
+                  return {"sql_ok": "0", "sql": "", "sql_json": '""', "reason": "SQL 为空，已拦截。"}
+
+              low = " " + re.sub(r"\s+", " ", s.lower()) + " "
+              for kw in FORBIDDEN:
+                  if re.search(r"\b" + kw + r"\b", low):
+                      return {
+                          "sql_ok": "0", "sql": "", "sql_json": '""',
+                          "reason": "语句包含写操作或危险关键字 `%s`，查询只允许 SELECT。" % kw,
+                      }
+
+              tables = re.findall(r"\b(?:from|join)\s+([a-zA-Z_][a-zA-Z0-9_]*)", s, flags=re.I)
+              # WITH x AS (...) 里的 x 是临时结果集，不是真实表，不能当未知表拦掉
+              ctes = {c.lower() for c in re.findall(r"(?:\bwith|,)\s+([a-zA-Z_][a-zA-Z0-9_]*)\s+as\s*\(", s, flags=re.I)}
+              unknown = sorted({t.lower() for t in tables} - ALLOWED_TABLES - ctes)
+              if unknown:
+                  return {
+                      "sql_ok": "0", "sql": "", "sql_json": '""',
+                      "reason": "语句引用了白名单之外的表：%s。" % "、".join(unknown),
+                  }
+
+              if not re.search(r"\blimit\b", low):
+                  s = s + "\nLIMIT %d" % MAX_ROWS
+                  note = "未写 LIMIT，已自动补 %d 行上限。" % MAX_ROWS
+              else:
+                  note = ""
+              if multi:
+                  note = (note + " " if note else "") + "原语句含多段 SQL，只保留了第一段。"
+
+              return {
+                  "sql_ok": "1",
+                  "sql": s,
+                  "sql_json": json.dumps(s, ensure_ascii=False),
+                  "reason": note or "通过只读校验。",
+              }
+        code_language: python3
+        outputs:
+          sql_ok:
+            children: null
+            type: string
+          sql:
+            children: null
+            type: string
+          sql_json:
+            children: null
+            type: string
+          reason:
+            children: null
+            type: string
+        variables:
+        - value_selector:
+          - '1795000000130'
+          - text
+          value_type: string
+          variable: sql_raw
+      height: 110
+      id: '1795000000140'
+      position:
+        x: 1860
+        y: 820
+      positionAbsolute:
+        x: 1860
+        y: 820
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 查询是否可用
+        type: if-else
+        cases:
+        - case_id: 'true'
+          conditions:
+          - comparison_operator: is
+            id: 9c2f9572-7698-561b-b19c-a962cfa23759
+            value: '1'
+            varType: string
+            variable_selector:
+            - '1795000000140'
+            - sql_ok
+          id: 'true'
+          logical_operator: and
+      height: 130
+      id: '1795000000150'
+      position:
+        x: 2160
+        y: 820
+      positionAbsolute:
+        x: 2160
+        y: 820
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 判断执行模式
+        type: if-else
+        cases:
+        - case_id: 'true'
+          conditions:
+          - comparison_operator: is
+            id: 873f6570-d941-5eb8-8e7b-c4b2af43c523
+            value: live
+            varType: string
+            variable_selector:
+            - env
+            - wms_exec_mode
+          id: 'true'
+          logical_operator: and
+      height: 130
+      id: '1795000000160'
+      position:
+        x: 2460
+        y: 820
+      positionAbsolute:
+        x: 2460
+        y: 820
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 查询被拦截
+        type: answer
+        answer: |-
+          **这条查询没有通过安全校验，未执行**
+
+          {{#1795000000140.reason#}}
+
+          可以换个说法再问，例如把「还剩多少」换成「中心材料库的螺纹钢筋还有多少库存」。
+        variables: []
+        desc: ''
+      height: 150
+      id: '1795000000170'
+      position:
+        x: 2460
+        y: 1060
+      positionAbsolute:
+        x: 2460
+        y: 1060
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 查询演练结果
+        type: answer
+        answer: |-
+          **演练模式｜已生成 SQL，未执行**
+
+          ```sql
+          {{#1795000000140.sql#}}
+          ```
+
+          {{#1795000000140.reason#}}
+
+          > 当前环境变量 `wms_exec_mode` 为 `dry_run`。等后端 `/api/agent/execute` 就绪后改成 `live` 即可真正查询。
+        variables: []
+        desc: ''
+      height: 240
+      id: '1795000000180'
+      position:
+        x: 2760
+        y: 960
+      positionAbsolute:
+        x: 2760
+        y: 960
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 执行查询
+        type: http-request
+        authorization:
+          config: null
+          type: no-auth
+        body:
+          data: '{"dry_run": false, "intent": "query", "operator": "{{#env.wms_operator#}}", "sql": {{#1795000000140.sql_json#}}}'
+          type: json
+        headers: 'Content-Type: application/json'
+        method: post
+        params: ''
+        retry_config:
+          max_retries: 1
+          retry_enabled: false
+          retry_interval: 500
+        ssl_verify: false
+        timeout:
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        url: '{{#env.wms_api_base#}}/api/agent/execute'
+        variables: []
+      height: 150
+      id: '1795000000190'
+      position:
+        x: 2760
+        y: 700
+      positionAbsolute:
+        x: 2760
+        y: 700
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 整理查询结果
+        type: code
+        code: |
+          # -*- coding: utf-8 -*-
+          """把后端执行结果整理成可读的 Markdown。
+
+          后端契约（下一步实现）：
+              POST /api/agent/execute
+              请求：{"dry_run": bool, "intent": str, "plan": {...}, "sql": str, "operator": str}
+              响应：{"ok": bool, "message": str, "row_count": int, "rows": [{...}],
+                     "order_no": str, "doc_url": str}
+          本节点不假设响应一定合规，任何结构异常都降级为原文展示，不抛错。
+          """
+
+          import json
+
+          MAX_PREVIEW_ROWS = 30
+          MAX_PREVIEW_COLS = 8
+
+
+          def _table(rows):
+              if not rows or not isinstance(rows, list):
+                  return ""
+              head = list(rows[0].keys())[:MAX_PREVIEW_COLS] if isinstance(rows[0], dict) else []
+              if not head:
+                  return ""
+              out = ["| " + " | ".join(head) + " |", "|" + "|".join([" --- "] * len(head)) + "|"]
+              for r in rows[:MAX_PREVIEW_ROWS]:
+                  cells = []
+                  for k in head:
+                      v = r.get(k, "")
+                      v = "" if v is None else str(v)
+                      cells.append(v.replace("|", "\\|")[:60])
+                  out.append("| " + " | ".join(cells) + " |")
+              if len(rows) > MAX_PREVIEW_ROWS:
+                  out.append("")
+                  out.append("> 共 %d 行，此处只显示前 %d 行。" % (len(rows), MAX_PREVIEW_ROWS))
+              return "\n".join(out)
+
+
+          def main(body: str, status_code: str, fallback_sql: str) -> dict:
+              raw = str(body or "").strip()
+              code = str(status_code or "")
+
+              data = None
+              try:
+                  data = json.loads(raw) if raw else None
+              except Exception:
+                  data = None
+
+              if data is None:
+                  md = ["**已提交执行，但返回内容不是预期的 JSON。**", ""]
+                  if code:
+                      md.append("- HTTP 状态：`%s`" % code)
+                  if raw:
+                      md.append("- 原始返回（截断）：")
+                      md.append("")
+                      md.append("```")
+                      md.append(raw[:800])
+                      md.append("```")
+                  else:
+                      md.append("- 返回为空，请检查后端 `%s` 是否可用。" % "/api/agent/execute")
+                  return {"md": "\n".join(md)}
+
+              ok = data.get("ok")
+              msg = data.get("message") or ""
+              rows = data.get("rows")
+              row_count = data.get("row_count")
+              order_no = data.get("order_no")
+
+              md = []
+              if ok is False:
+                  md.append("**执行未成功**")
+                  md.append("")
+                  if msg:
+                      md.append(msg)
+                  err = data.get("error") or data.get("detail")
+                  if err:
+                      md.append("")
+                      md.append("```")
+                      md.append(str(err)[:600])
+                      md.append("```")
+                  if fallback_sql:
+                      md += ["", "<details><summary>本次提交的 SQL</summary>", "", "```sql",
+                             str(fallback_sql)[:2000], "```", "", "</details>"]
+                  return {"md": "\n".join(md)}
+
+              if rows is not None:
+                  t = _table(rows)
+                  if t:
+                      md.append("**查询结果**")
+                      md.append("")
+                      md.append(t)
+                  else:
+                      md.append("**查询结果为空。**")
+                  if row_count is not None:
+                      md += ["", "> 共 %s 行。" % row_count]
+                  if msg:
+                      md += ["", msg]
+                  return {"md": "\n".join(md)}
+
+              md.append("**已执行**")
+              md.append("")
+              if msg:
+                  md.append(msg)
+              if order_no:
+                  md.append("")
+                  md.append("- 单据号：`%s`" % order_no)
+              if fallback_sql:
+                  md += ["", "<details><summary>执行依据的 SQL</summary>", "", "```sql",
+                         str(fallback_sql)[:2000], "```", "", "</details>"]
+              return {"md": "\n".join(md)}
+        code_language: python3
+        outputs:
+          md:
+            children: null
+            type: string
+        variables:
+        - value_selector:
+          - '1795000000190'
+          - body
+          value_type: string
+          variable: body
+        - value_selector:
+          - '1795000000190'
+          - status_code
+          value_type: string
+          variable: status_code
+        - value_selector:
+          - '1795000000140'
+          - sql
+          value_type: string
+          variable: fallback_sql
+      height: 110
+      id: '1795000000200'
+      position:
+        x: 3060
+        y: 700
+      positionAbsolute:
+        x: 3060
+        y: 700
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 查询结果
+        type: answer
+        answer: '{{#1795000000200.md#}}'
+        variables: []
+        desc: ''
+      height: 140
+      id: '1795000000210'
+      position:
+        x: 3360
+        y: 700
+      positionAbsolute:
+        x: 3360
+        y: 700
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 生成写入 SQL
+        type: code
+        code: |
+          # -*- coding: utf-8 -*-
+          """把已确认的计划渲染成 SQL。
+
+          写操作不走「让模型自由写 SQL」：模型只产出结构化计划，
+          SQL 由这里的固定模板生成。这样即使模型被诱导，也写不出 DROP/UPDATE 全表。
+          生成的语句同时作为审计留痕，实际落库由后端按 StockService 执行。
+          """
+
+          import json
+
+
+          def _f(v):
+              try:
+                  return "%.2f" % float(v or 0)
+              except Exception:
+                  return "0.00"
+
+
+          def _s(v):
+              return ("" if v is None else str(v)).replace("'", "''")
+
+
+          def _upsert(mid, wid, delta, op):
+              """增加走 upsert，减少只走 UPDATE。
+
+              扣减不能写成 INSERT ... VALUES (-5)：库存行不存在时这等于凭空建一行负库存。
+              减少场景下若 UPDATE 影响 0 行，说明该仓本就没有这种材料，应当整单回滚。
+              """
+              if str(delta).strip().startswith("-"):
+                  return (
+                      "UPDATE inventory SET qty = qty + {d}, updated_at = datetime('now','localtime')\n"
+                      "WHERE material_id = {mid} AND warehouse_id = {wid};\n"
+                      "-- 若上一条影响 0 行，说明该仓没有这种材料，应整单回滚"
+                  ).format(mid=mid, wid=wid, d=delta)
+              return (
+                  "INSERT INTO inventory (material_id, warehouse_id, qty) VALUES ({mid}, {wid}, {d})\n"
+                  "ON CONFLICT(material_id, warehouse_id) DO UPDATE SET\n"
+                  "    qty = qty + {d},\n"
+                  "    updated_at = datetime('now','localtime');"
+              ).format(mid=mid, wid=wid, d=delta)
+
+
+          def _ledger(mid, wid, biz, no, delta, op, remark):
+              return (
+                  "INSERT INTO stock_ledger\n"
+                  "    (material_id, warehouse_id, biz_type, biz_no, qty_change, qty_after, operator, remark, created_at)\n"
+                  "VALUES ({mid}, {wid}, '{biz}', '{no}', {d},\n"
+                  "        (SELECT qty FROM inventory WHERE material_id = {mid} AND warehouse_id = {wid}),\n"
+                  "        '{op}', '{rm}', datetime('now','localtime'));"
+              ).format(mid=mid, wid=wid, biz=biz, no=_s(no), d=delta, op=_s(op), rm=_s(remark))
+
+
+          def main(plan_json: str, operator: str) -> dict:
+              try:
+                  p = json.loads(plan_json or "{}")
+              except Exception:
+                  p = {}
+              op = (operator or "智能助手").strip()[:32]
+
+              intent = p.get("intent")
+              mid = int(p.get("material_id") or 0)
+              qty = float(p.get("qty") or 0)
+              price = float(p.get("unit_price") or 0)
+              amount = float(p.get("amount") or 0)
+              remark = _s(p.get("remark") or "")
+              q = "%.2f" % qty
+
+              if not mid or qty <= 0:
+                  return {"sql_text": "", "sql_json": '""', "sql_ok": "0", "risk_level": "unknown",
+                          "summary": "计划不完整，缺少材料或数量，未生成 SQL。"}
+
+              parts = []
+              summary = ""
+              risk = "low"
+
+              if intent == "inbound":
+                  wid = int(p.get("warehouse_id") or 0)
+                  no = ":order_no"
+                  parts.append("-- ① 入库单头（draft，未确认前不动库存）")
+                  parts.append(
+                      "INSERT INTO inbound_order (order_no, warehouse_id, in_type, supplier, status, remark, created_by)\n"
+                      "VALUES ('{no}', {wid}, '{t}', '{sup}', 'draft', '{rm}', '{op}');".format(
+                          no=no, wid=wid, t=_s(p.get("in_type") or "purchase"),
+                          sup=_s(p.get("supplier") or ""), rm=remark, op=op)
+                  )
+                  parts.append("")
+                  parts.append("-- ② 入库单行")
+                  parts.append(
+                      "INSERT INTO inbound_item (order_id, material_id, qty, unit_price, amount, remark)\n"
+                      "VALUES (last_insert_rowid(), {mid}, {q}, {pr}, {am}, '');".format(
+                          mid=mid, q=q, pr=_f(price), am=_f(amount))
+                  )
+                  parts.append("")
+                  parts.append("-- ③ 确认入库：库存增加（系统内由 StockService.change 执行，效果等价）")
+                  parts.append(_upsert(mid, wid, q, op))
+                  parts.append("")
+                  parts.append("-- ④ 库存流水（只增不改）")
+                  parts.append(_ledger(mid, wid, "IN", no, q, op, "智能助手确认入库"))
+                  summary = "在「%s」入库 %s %s，金额 ¥%s" % (
+                      p.get("warehouse_name") or wid, q, p.get("unit") or "", _f(amount))
+                  risk = "low"
+
+              elif intent == "outbound":
+                  wid = int(p.get("warehouse_id") or 0)
+                  no = ":order_no"
+                  parts.append("-- ⓪ 可用量前置检查：结果小于 0 时整单回滚")
+                  parts.append(
+                      "SELECT qty AS available FROM inventory WHERE material_id = {mid} AND warehouse_id = {wid};".format(
+                          mid=mid, wid=wid)
+                  )
+                  parts.append("")
+                  parts.append("-- ① 出库单头（draft）")
+                  parts.append(
+                      "INSERT INTO outbound_order (order_no, warehouse_id, out_type, project_id, status, remark, created_by)\n"
+                      "VALUES ('{no}', {wid}, '{t}', {pj}, 'draft', '{rm}', '{op}');".format(
+                          no=no, wid=wid, t=_s(p.get("out_type") or "project"),
+                          pj=(int(p.get("project_id")) if p.get("project_id") else "NULL"),
+                          rm=remark, op=op)
+                  )
+                  parts.append("")
+                  parts.append("-- ② 出库单行")
+                  parts.append(
+                      "INSERT INTO outbound_item (order_id, material_id, qty, unit_price, amount, remark)\n"
+                      "VALUES (last_insert_rowid(), {mid}, {q}, {pr}, {am}, '');".format(
+                          mid=mid, q=q, pr=_f(price), am=_f(amount))
+                  )
+                  parts.append("")
+                  parts.append("-- ③ 确认出库：库存扣减")
+                  parts.append(_upsert(mid, wid, "-" + q, op))
+                  parts.append("")
+                  parts.append("-- ④ 库存流水")
+                  parts.append(_ledger(mid, wid, "OUT", no, "-" + q, op, "智能助手确认出库"))
+                  if p.get("project_id"):
+                      parts.append("")
+                      parts.append("-- ⑤ 回写项目已领用量")
+                      parts.append(
+                          "UPDATE project_material SET used_qty = used_qty + {q}, updated_at = datetime('now','localtime')\n"
+                          "WHERE project_id = {pj} AND material_id = {mid};".format(
+                              q=q, pj=int(p.get("project_id")), mid=mid)
+                      )
+                  summary = "从「%s」出库 %s %s 至项目「%s」，金额 ¥%s" % (
+                      p.get("warehouse_name") or wid, q, p.get("unit") or "",
+                      p.get("project_name") or "—", _f(amount))
+                  risk = "medium"
+
+              elif intent == "transfer":
+                  fw = int(p.get("from_warehouse_id") or 0)
+                  tw = int(p.get("to_warehouse_id") or 0)
+                  no = ":order_no"
+                  parts.append("-- ⓪ 移出仓可用量前置检查")
+                  parts.append(
+                      "SELECT qty AS available FROM inventory WHERE material_id = {mid} AND warehouse_id = {fw};".format(
+                          mid=mid, fw=fw)
+                  )
+                  parts.append("")
+                  parts.append("-- ① 移库单头（双仓结构，两仓不得相同）")
+                  parts.append(
+                      "INSERT INTO transfer_order (order_no, from_warehouse_id, to_warehouse_id, reason, status, remark, created_by)\n"
+                      "VALUES ('{no}', {fw}, {tw}, '{rs}', 'draft', '{rm}', '{op}');".format(
+                          no=no, fw=fw, tw=tw, rs=_s(p.get("reason") or "allocate"), rm=remark, op=op)
+                  )
+                  parts.append("")
+                  parts.append("-- ② 移库单行")
+                  parts.append(
+                      "INSERT INTO transfer_item (order_id, material_id, qty, unit_price, amount, remark)\n"
+                      "VALUES (last_insert_rowid(), {mid}, {q}, {pr}, {am}, '');".format(
+                          mid=mid, q=q, pr=_f(price), am=_f(amount))
+                  )
+                  parts.append("")
+                  parts.append("-- ③ 确认：移出仓扣减、移入仓增加，同一事务，不出现单边")
+                  parts.append(_upsert(mid, fw, "-" + q, op))
+                  parts.append(_upsert(mid, tw, q, op))
+                  parts.append("")
+                  parts.append("-- ④ 两条流水，biz_no 相同，便于串联核对")
+                  parts.append(_ledger(mid, fw, "TRANSFER_OUT", no, "-" + q, op, "智能助手移库移出"))
+                  parts.append(_ledger(mid, tw, "TRANSFER_IN", no, q, op, "智能助手移库移入"))
+                  summary = "把 %s %s 从「%s」移到「%s」" % (
+                      q, p.get("unit") or "", p.get("from_warehouse_name") or fw, p.get("to_warehouse_name") or tw)
+                  risk = "medium"
+
+              else:
+                  return {"sql_text": "", "sql_json": '""', "sql_ok": "0", "risk_level": "unknown",
+                          "summary": "未知的操作类型，未生成 SQL。"}
+
+              sql_text = "\n".join(parts)
+              return {
+                  "sql_text": sql_text,
+                  "sql_json": json.dumps(sql_text, ensure_ascii=False),
+                  "sql_ok": "1",
+                  "risk_level": risk,
+                  "summary": summary,
+              }
+        code_language: python3
+        outputs:
+          sql_text:
+            children: null
+            type: string
+          sql_json:
+            children: null
+            type: string
+          sql_ok:
+            children: null
+            type: string
+          risk_level:
+            children: null
+            type: string
+          summary:
+            children: null
+            type: string
+        variables:
+        - value_selector:
+          - '1795000000040'
+          - plan_json
+          value_type: string
+          variable: plan_json
+        - value_selector:
+          - env
+          - wms_operator
+          value_type: string
+          variable: operator
+      height: 120
+      id: '1795000000220'
+      position:
+        x: 1560
+        y: 1080
+      positionAbsolute:
+        x: 1560
+        y: 1080
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 计划是否可执行
+        type: if-else
+        cases:
+        - case_id: 'true'
+          conditions:
+          - comparison_operator: is
+            id: 3bc5407e-c178-5974-8fe1-af7a04fdf12d
+            value: '1'
+            varType: string
+            variable_selector:
+            - '1795000000220'
+            - sql_ok
+          id: 'true'
+          logical_operator: and
+      height: 130
+      id: '1795000000230'
+      position:
+        x: 1860
+        y: 1240
+      positionAbsolute:
+        x: 1860
+        y: 1240
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 判断执行模式
+        type: if-else
+        cases:
+        - case_id: 'true'
+          conditions:
+          - comparison_operator: is
+            id: 448faa12-4db3-5672-a1d5-8cca926e4212
+            value: live
+            varType: string
+            variable_selector:
+            - env
+            - wms_exec_mode
+          id: 'true'
+          logical_operator: and
+      height: 130
+      id: '1795000000240'
+      position:
+        x: 2160
+        y: 1240
+      positionAbsolute:
+        x: 2160
+        y: 1240
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 计划不可执行
+        type: answer
+        answer: |-
+          **这个操作没有生成可执行的 SQL，未执行**
+
+          {{#1795000000220.summary#}}
+
+          请补充材料、数量或仓库后重试。
+        variables: []
+        desc: ''
+      height: 150
+      id: '1795000000250'
+      position:
+        x: 2160
+        y: 1520
+      positionAbsolute:
+        x: 2160
+        y: 1520
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 写入演练结果
+        type: answer
+        answer: |-
+          **演练模式｜计划已确认，SQL 已生成，但没有写入数据库**
+
+          {{#1795000000220.summary#}}
+
+          ```sql
+          {{#1795000000220.sql_text#}}
+          ```
+
+          > 环境变量 `wms_exec_mode` 为 `dry_run` 时只做推演。改成 `live` 后，回复「确认」会真正建单并变动库存。
+        variables: []
+        desc: ''
+      height: 260
+      id: '1795000000260'
+      position:
+        x: 2460
+        y: 1420
+      positionAbsolute:
+        x: 2460
+        y: 1420
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 执行写入
+        type: http-request
+        authorization:
+          config: null
+          type: no-auth
+        body:
+          data: '{"dry_run": false, "intent": "{{#1795000000040.intent#}}", "operator": "{{#env.wms_operator#}}", "plan": {{#1795000000040.plan_json#}}, "sql": {{#1795000000220.sql_json#}}}'
+          type: json
+        headers: 'Content-Type: application/json'
+        method: post
+        params: ''
+        retry_config:
+          max_retries: 1
+          retry_enabled: false
+          retry_interval: 500
+        ssl_verify: false
+        timeout:
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        url: '{{#env.wms_api_base#}}/api/agent/execute'
+        variables: []
+      height: 160
+      id: '1795000000270'
+      position:
+        x: 2460
+        y: 1180
+      positionAbsolute:
+        x: 2460
+        y: 1180
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 整理执行结果
+        type: code
+        code: |
+          # -*- coding: utf-8 -*-
+          """把后端执行结果整理成可读的 Markdown。
+
+          后端契约（下一步实现）：
+              POST /api/agent/execute
+              请求：{"dry_run": bool, "intent": str, "plan": {...}, "sql": str, "operator": str}
+              响应：{"ok": bool, "message": str, "row_count": int, "rows": [{...}],
+                     "order_no": str, "doc_url": str}
+          本节点不假设响应一定合规，任何结构异常都降级为原文展示，不抛错。
+          """
+
+          import json
+
+          MAX_PREVIEW_ROWS = 30
+          MAX_PREVIEW_COLS = 8
+
+
+          def _table(rows):
+              if not rows or not isinstance(rows, list):
+                  return ""
+              head = list(rows[0].keys())[:MAX_PREVIEW_COLS] if isinstance(rows[0], dict) else []
+              if not head:
+                  return ""
+              out = ["| " + " | ".join(head) + " |", "|" + "|".join([" --- "] * len(head)) + "|"]
+              for r in rows[:MAX_PREVIEW_ROWS]:
+                  cells = []
+                  for k in head:
+                      v = r.get(k, "")
+                      v = "" if v is None else str(v)
+                      cells.append(v.replace("|", "\\|")[:60])
+                  out.append("| " + " | ".join(cells) + " |")
+              if len(rows) > MAX_PREVIEW_ROWS:
+                  out.append("")
+                  out.append("> 共 %d 行，此处只显示前 %d 行。" % (len(rows), MAX_PREVIEW_ROWS))
+              return "\n".join(out)
+
+
+          def main(body: str, status_code: str, fallback_sql: str) -> dict:
+              raw = str(body or "").strip()
+              code = str(status_code or "")
+
+              data = None
+              try:
+                  data = json.loads(raw) if raw else None
+              except Exception:
+                  data = None
+
+              if data is None:
+                  md = ["**已提交执行，但返回内容不是预期的 JSON。**", ""]
+                  if code:
+                      md.append("- HTTP 状态：`%s`" % code)
+                  if raw:
+                      md.append("- 原始返回（截断）：")
+                      md.append("")
+                      md.append("```")
+                      md.append(raw[:800])
+                      md.append("```")
+                  else:
+                      md.append("- 返回为空，请检查后端 `%s` 是否可用。" % "/api/agent/execute")
+                  return {"md": "\n".join(md)}
+
+              ok = data.get("ok")
+              msg = data.get("message") or ""
+              rows = data.get("rows")
+              row_count = data.get("row_count")
+              order_no = data.get("order_no")
+
+              md = []
+              if ok is False:
+                  md.append("**执行未成功**")
+                  md.append("")
+                  if msg:
+                      md.append(msg)
+                  err = data.get("error") or data.get("detail")
+                  if err:
+                      md.append("")
+                      md.append("```")
+                      md.append(str(err)[:600])
+                      md.append("```")
+                  if fallback_sql:
+                      md += ["", "<details><summary>本次提交的 SQL</summary>", "", "```sql",
+                             str(fallback_sql)[:2000], "```", "", "</details>"]
+                  return {"md": "\n".join(md)}
+
+              if rows is not None:
+                  t = _table(rows)
+                  if t:
+                      md.append("**查询结果**")
+                      md.append("")
+                      md.append(t)
+                  else:
+                      md.append("**查询结果为空。**")
+                  if row_count is not None:
+                      md += ["", "> 共 %s 行。" % row_count]
+                  if msg:
+                      md += ["", msg]
+                  return {"md": "\n".join(md)}
+
+              md.append("**已执行**")
+              md.append("")
+              if msg:
+                  md.append(msg)
+              if order_no:
+                  md.append("")
+                  md.append("- 单据号：`%s`" % order_no)
+              if fallback_sql:
+                  md += ["", "<details><summary>执行依据的 SQL</summary>", "", "```sql",
+                         str(fallback_sql)[:2000], "```", "", "</details>"]
+              return {"md": "\n".join(md)}
+        code_language: python3
+        outputs:
+          md:
+            children: null
+            type: string
+        variables:
+        - value_selector:
+          - '1795000000270'
+          - body
+          value_type: string
+          variable: body
+        - value_selector:
+          - '1795000000270'
+          - status_code
+          value_type: string
+          variable: status_code
+        - value_selector:
+          - '1795000000220'
+          - sql_text
+          value_type: string
+          variable: fallback_sql
+      height: 110
+      id: '1795000000280'
+      position:
+        x: 2760
+        y: 1180
+      positionAbsolute:
+        x: 2760
+        y: 1180
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 执行后清空待确认
+        type: assigner
+        version: '2'
+        items:
+        - variable_selector:
+          - conversation
+          - pending_action
+          input_type: constant
+          operation: clear
+          value: ''
+        desc: ''
+      height: 98
+      id: '1795000000290'
+      position:
+        x: 3060
+        y: 1180
+      positionAbsolute:
+        x: 3060
+        y: 1180
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        selected: false
+        title: 写入结果
+        type: answer
+        answer: '{{#1795000000280.md#}}'
+        variables: []
+        desc: ''
+      height: 140
+      id: '1795000000300'
+      position:
+        x: 3360
+        y: 1180
+      positionAbsolute:
+        x: 3360
+        y: 1180
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.7
+  rag_pipeline_variables: []

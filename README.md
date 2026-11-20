@@ -32,6 +32,7 @@
 | `docs/plan.md` | 分期计划与里程碑 |
 | `docs/decision-log.md` | 技术决策记录，避免重复讨论 |
 | `knowledge/` | **项目知识库**：仓储业务逻辑、库存引擎设计、踩坑记录、组网方法、协作经验，见 [knowledge/README.md](knowledge/README.md) |
+| `dify/` | **自然语言交互智能体**：Dify chatflow DSL、生成器、校验与测试脚本，见 [dify/README.md](dify/README.md) |
 | `README.md` | 项目说明，对外唯一入口 |
 
 ## 环境要求
