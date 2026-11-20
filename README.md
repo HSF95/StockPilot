@@ -30,6 +30,7 @@
 | `docs/team.md` | 成员与角色分工 |
 | `docs/plan.md` | 分期计划与里程碑 |
 | `docs/decision-log.md` | 技术决策记录，避免重复讨论 |
+| `knowledge/` | **项目知识库**：仓储业务逻辑、库存引擎设计、踩坑记录、组网方法、协作经验，见 [knowledge/README.md](knowledge/README.md) |
 | `README.md` | 项目说明，对外唯一入口 |
 
 ## 环境要求
