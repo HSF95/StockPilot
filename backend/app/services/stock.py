@@ -29,6 +29,7 @@ from ..models.base import (
     BIZ_TRANSFER_IN,
     BIZ_TRANSFER_OUT,
     CONFIRMED,
+    DRAFT,
     VOIDED,
     to_qty,
 )
@@ -293,8 +294,86 @@ def void_order(db: Session, order, operator: str = "") -> None:
     order.voided_at = datetime.now()
 
 
-def _accumulate_project_usage(db: Session, project_id: int, material_id: int, delta) -> None:
-    """出库绑定项目时累计领用量；清单里没有该材料就补一行。"""
+def recall_order(db: Session, order, operator: str = "") -> None:
+    """撤回已确认单据：反向冲正库存后回到草稿，改完可以重新确认。
+
+    与 void_order 的唯一差别在终态——作废是终结，撤回是回到可编辑。
+    冲正按当前时间新记流水，原流水一条不改，账实与操作痕迹都能对上。
+
+    反向冲正会让库存减少的两类单据（入库、移库）必须先整体校验可用量：
+    入库的货可能已被领走、移库的货可能已被消耗，此时硬冲会把库存冲成负数。
+    遇到这种情况直接拒绝并说明原因，让用户先处理下游单据。
+    """
+    if order.status != CONFIRMED:
+        raise StockError(f"单据 {order.order_no} 不是已确认状态，无需撤回")
+
+    kind = type(order).__name__
+    stamp = datetime.now()
+    note = "撤销确认冲正"
+
+    def _ensure_available(warehouse_id: int) -> None:
+        """按材料汇总后校验，同一材料多行不会各自“够用”但合计不够。"""
+        need: dict[int, Decimal] = {}
+        for item in order.items:
+            need[item.material_id] = need.get(item.material_id, Decimal("0")) + to_qty(item.qty)
+        for material_id, qty in need.items():
+            available = StockService.balance(db, material_id, warehouse_id)
+            if qty > available:
+                raise StockError(
+                    f"撤回失败：材料 {material_id} 在该仓库可用 {available}，不足冲回 {qty}。"
+                    "货物可能已被领用或移走，请先处理下游单据"
+                )
+
+    if kind == "InboundOrder":
+        _ensure_available(order.warehouse_id)
+        for item in order.items:
+            StockService.change(
+                db, material_id=item.material_id, warehouse_id=order.warehouse_id,
+                delta=-to_qty(item.qty), biz_type=BIZ_IN, biz_no=order.order_no,
+                operator=operator, remark=note, happened_at=stamp,
+            )
+    elif kind == "OutboundOrder":
+        for item in order.items:
+            StockService.change(
+                db, material_id=item.material_id, warehouse_id=order.warehouse_id,
+                delta=to_qty(item.qty), biz_type=BIZ_OUT, biz_no=order.order_no,
+                operator=operator, remark=note, happened_at=stamp,
+            )
+            if order.project_id:
+                # 领用量回退，但不允许退成负数（历史数据残缺时保底为 0）
+                _accumulate_project_usage(
+                    db, order.project_id, item.material_id, -to_qty(item.qty), floor_zero=True
+                )
+    elif kind == "TransferOrder":
+        _ensure_available(order.to_warehouse_id)
+        for item in order.items:
+            StockService.change(
+                db, material_id=item.material_id, warehouse_id=order.to_warehouse_id,
+                delta=-to_qty(item.qty), biz_type=BIZ_TRANSFER_IN, biz_no=order.order_no,
+                operator=operator, remark=note, happened_at=stamp,
+            )
+            StockService.change(
+                db, material_id=item.material_id, warehouse_id=order.from_warehouse_id,
+                delta=to_qty(item.qty), biz_type=BIZ_TRANSFER_OUT, biz_no=order.order_no,
+                operator=operator, remark=note, happened_at=stamp,
+            )
+    else:
+        raise StockError(f"{kind} 不支持撤回")
+
+    # 回到可编辑状态：确认信息清空，作废时间不存在
+    order.status = DRAFT
+    order.confirmed_by = ""
+    order.confirmed_at = None
+
+
+def _accumulate_project_usage(
+    db: Session, project_id: int, material_id: int, delta, floor_zero: bool = False
+) -> None:
+    """出库绑定项目时累计领用量；清单里没有该材料就补一行。
+
+    floor_zero 用于撤销冲正：理论上一张已确认出库单的领用量必然够扣，
+    但历史数据缺行时宁可归零也不要把 used_qty 写成负数。
+    """
     row = db.execute(
         select(ProjectMaterial).where(
             ProjectMaterial.project_id == project_id, ProjectMaterial.material_id == material_id
@@ -303,5 +382,6 @@ def _accumulate_project_usage(db: Session, project_id: int, material_id: int, de
     if row is None:
         row = ProjectMaterial(project_id=project_id, material_id=material_id, plan_qty=Decimal("0"), used_qty=Decimal("0"))
         db.add(row)
-    row.used_qty = to_qty((row.used_qty or 0) + to_qty(delta))
+    total = to_qty((row.used_qty or 0) + to_qty(delta))
+    row.used_qty = max(Decimal("0.00"), total) if floor_zero else total
     db.flush()

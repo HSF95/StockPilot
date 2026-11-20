@@ -385,7 +385,7 @@ async function openDetail(row: any) {
 async function doConfirm(row: any) {
   try {
     await ElMessageBox.confirm(
-      `确认后「${row.order_no}」将写入库存并生成流水，且不能再修改。确定确认吗？`,
+      `确认后「${row.order_no}」将写入库存并生成流水，如发现录错可撤销回草稿重填。确定确认吗？`,
       '确认单据',
       { confirmButtonText: '确认', cancelButtonText: '取消', type: 'warning' },
     )
@@ -394,6 +394,21 @@ async function doConfirm(row: any) {
   }
   await conf.value.api.confirm(row.id)
   ElMessage.success('已确认，库存已更新')
+  load()
+}
+
+async function doRecall(row: any) {
+  try {
+    await ElMessageBox.confirm(
+      `撤销「${row.order_no}」会把已写入的库存按原单冲正，单据退回草稿，改完可以重新确认。确定撤销吗？`,
+      '撤销确认',
+      { confirmButtonText: '撤销', cancelButtonText: '取消', type: 'warning' },
+    )
+  } catch {
+    return
+  }
+  await conf.value.api.recall(row.id)
+  ElMessage.success('已撤销，单据回到草稿，库存已冲正')
   load()
 }
 
@@ -547,9 +562,10 @@ onActivated(() => {
               <el-button link type="success" size="small" @click="doConfirm(row)">确认</el-button>
               <el-button link type="danger" size="small" @click="doRemove(row)">删除</el-button>
             </template>
-            <el-button v-else-if="row.status === 'confirmed'" link type="danger" size="small" @click="doVoid(row)">
-              作废
-            </el-button>
+            <template v-else-if="row.status === 'confirmed'">
+              <el-button link type="warning" size="small" @click="doRecall(row)">撤销</el-button>
+              <el-button link type="danger" size="small" @click="doVoid(row)">作废</el-button>
+            </template>
           </template>
         </el-table-column>
         <template #empty>还没有单据，点右上角「{{ conf.createLabel }}」开始</template>
@@ -790,6 +806,7 @@ onActivated(() => {
             <el-button @click="detailVisible = false; openEdit(detail)">编辑</el-button>
           </div>
           <div v-else-if="detail.status === 'confirmed'" class="detail-actions">
+            <el-button type="warning" plain @click="detailVisible = false; doRecall(detail)">撤销确认</el-button>
             <el-button type="danger" plain @click="detailVisible = false; doVoid(detail)">作废单据</el-button>
           </div>
         </template>

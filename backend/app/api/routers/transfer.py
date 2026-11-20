@@ -9,10 +9,10 @@ from ...models import TransferItem, TransferOrder, Warehouse
 from ...models.base import DRAFT
 from ...schemas import Page, TransferIn, TransferOut
 from ...services.code_rule import next_no
-from ...services.stock import StockError, confirm_transfer, void_order
+from ...services.stock import StockError, confirm_transfer, recall_order, void_order
 from ..deps import PageParams, get_current_user, operator_name, page_params
 from ..errors import ApiError
-from ..order_utils import build_items, day_range
+from ..order_utils import build_items, day_range, ensure_can_recall
 from ..paging import paginate
 
 router = APIRouter(prefix="/transfers", tags=["移库管理"])
@@ -147,6 +147,21 @@ def void(order_id: int, db: Session = Depends(get_db), user=Depends(get_current_
     order = _get(db, order_id)
     try:
         void_order(db, order, operator=operator_name(user))
+    except StockError:
+        db.rollback()
+        raise
+    db.commit()
+    db.refresh(order)
+    return order
+
+
+@router.post("/{order_id}/recall", response_model=TransferOut, summary="撤回已确认移库单（两侧同时冲回后回到草稿）")
+def recall(order_id: int, db: Session = Depends(get_db), user=Depends(get_current_user)):
+    """移库撤回要先确认移入仓的货还在，否则两侧对冲会把库存冲成负数。"""
+    order = _get(db, order_id)
+    ensure_can_recall(order, user)
+    try:
+        recall_order(db, order, operator=operator_name(user))
     except StockError:
         db.rollback()
         raise
