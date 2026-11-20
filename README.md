@@ -26,6 +26,7 @@
 | `docs/collaboration.md` | 协作总纲：角色、环境、Git 流程、每日节奏、演示方案 |
 | `docs/github-onboarding.md` | GitHub 上手教程：注册、配环境、提交、PR、合并全流程 |
 | `docs/env-setup.md` | 开发环境搭建：空白机器装机清单、数据库配置、局域网联调 |
+| `docs/remote-access.md` | **远程访问演示环境**：Tailscale 组网接入步骤、验证清单、故障排查，供 Agent 直接执行 |
 | `docs/team.md` | 成员与角色分工 |
 | `docs/plan.md` | 分期计划与里程碑 |
 | `docs/decision-log.md` | 技术决策记录，避免重复讨论 |
@@ -92,7 +93,10 @@ npm run dev
 
 | 地址 | 用途 |
 | --- | --- |
-| `http://localhost:5173` | 前端页面 |
+| `http://localhost:5173` | 前端页面（本机） |
+| `http://192.168.11.9:5173` | 同一局域网内的其他设备 |
+| `http://wms-demo.tailea5826.ts.net:5173` | 已加入 tailnet 的设备，可跨网络访问 |
+| `http://100.96.125.38:5173` | 同上，IP 形式，不依赖 DNS 解析 |
 | `http://localhost:8000/api/docs` | 接口文档，可直接调试 |
 | `http://localhost:8000/api/health` | 健康检查，返回数据库连通状态与表数量 |
 | `http://localhost:8000/api/meta/tables` | 列出全部表与行数，建表后自检用 |
