@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from ...db import get_db
 from ...models import InboundOrder, Inventory, OutboundOrder, TransferOrder, Warehouse
+from ...models.base import DISABLED
 from ...schemas import Page, StatusIn, WarehouseIn, WarehouseOut
 from ...services.code_rule import next_no
 from ..deps import PageParams, get_current_user, page_params, require_admin
@@ -99,31 +100,15 @@ def set_warehouse_status(
     return row
 
 
-@router.delete("/{warehouse_id}", summary="删除仓库（仅有空仓库可删）")
+@router.delete("/{warehouse_id}", summary="删除仓库（软删除：标记停用，数据保留）")
 def delete_warehouse(warehouse_id: int, db: Session = Depends(get_db), _=Depends(require_admin)):
     row = db.get(Warehouse, warehouse_id)
     if row is None:
         raise ApiError("仓库不存在", code=40411, status_code=404)
 
-    stock = db.execute(
-        select(func.count()).select_from(Inventory).where(
-            Inventory.warehouse_id == warehouse_id, Inventory.qty != 0
-        )
-    ).scalar()
-    if stock:
-        raise ApiError(f"该仓库还有 {stock} 条非零库存，不能删除，请先移库或停用", code=40022)
-
-    used = 0
-    for model, col in (
-        (InboundOrder, InboundOrder.warehouse_id),
-        (OutboundOrder, OutboundOrder.warehouse_id),
-        (TransferOrder, TransferOrder.from_warehouse_id),
-        (TransferOrder, TransferOrder.to_warehouse_id),
-    ):
-        used += db.execute(select(func.count()).select_from(model).where(col == warehouse_id)).scalar() or 0
-    if used:
-        raise ApiError("该仓库已被历史单据引用，只能停用不能删除", code=40023)
-
-    db.delete(row)
+    # 软删除：与材料同一套口径，只置为停用，不物理移除。仓库一旦被单据或库存
+    # 引用过就不能消失，否则历史单据与库存视图会指向空对象。
+    row.status = DISABLED
     db.commit()
-    return {"deleted": warehouse_id}
+    db.refresh(row)
+    return {"deleted": warehouse_id, "soft": True, "status": row.status}

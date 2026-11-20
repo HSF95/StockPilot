@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from ...db import get_db
 from ...models import Material, OutboundItem, OutboundOrder, Project, ProjectMaterial
+from ...models.base import DISABLED
 from ...schemas import (
     Page,
     ProjectIn,
@@ -210,22 +211,18 @@ def set_project_materials(
     return project_materials(project_id, db)
 
 
-@router.delete("/{project_id}", summary="删除项目（仅有计划、无领用记录时可删）")
+@router.delete("/{project_id}", summary="删除项目（软删除：标记停用，数据保留）")
 def delete_project(project_id: int, db: Session = Depends(get_db), _=Depends(require_admin)):
     row = db.get(Project, project_id)
     if row is None:
         raise ApiError("项目不存在", code=40431, status_code=404)
-    used = db.execute(
-        select(func.count()).select_from(OutboundOrder).where(OutboundOrder.project_id == project_id)
-    ).scalar()
-    if used:
-        raise ApiError("该项目已有出库单据引用，只能停用不能删除", code=40043)
-    db.execute(
-        ProjectMaterial.__table__.delete().where(ProjectMaterial.project_id == project_id)
-    )
-    db.delete(row)
+
+    # 软删除：与材料、仓库同一套口径，只置为停用。项目材料清单与历史领用记录
+    # 一并保留，停用后不再出现在新建单据的项目选择器里。
+    row.status = DISABLED
     db.commit()
-    return {"deleted": project_id}
+    db.refresh(row)
+    return {"deleted": project_id, "soft": True, "status": row.status}
 
 
 def _validate_dates(start: date | None, end: date | None) -> None:

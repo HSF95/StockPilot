@@ -110,7 +110,7 @@ async function toggleStatus(row: any) {
 async function remove(row: any) {
   try {
     await ElMessageBox.confirm(
-      `删除仓库「${row.name}」后不可恢复。若该仓库已有库存或单据，系统会拒绝删除并提示改为停用。`,
+      `删除仓库「${row.name}」为软删除：记录保留、只标记为停用，历史单据与库存仍可追溯，需要时可在列表里重新启用。`,
       '删除仓库',
       { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' },
     )
@@ -118,7 +118,7 @@ async function remove(row: any) {
     return
   }
   await warehouseApi.remove(row.id)
-  ElMessage.success('已删除')
+  ElMessage.success('已删除（记录保留，状态置为停用）')
   load()
 }
 

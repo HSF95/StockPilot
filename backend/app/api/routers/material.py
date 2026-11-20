@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from ...db import get_db
 from ...models import DictItem, InboundItem, Inventory, Material, OutboundItem, ProjectMaterial, StocktakeItem, TransferItem
+from ...models.base import DISABLED
 from ...schemas import MaterialIn, MaterialOut, Page, StatusIn
 from ...services.code_rule import next_material_code
 from ..deps import PageParams, get_current_user, page_params, require_admin
@@ -185,28 +186,16 @@ def set_material_status(
     return row
 
 
-@router.delete("/{material_id}", summary="删除材料（仅未被任何单据引用时可删）")
+@router.delete("/{material_id}", summary="删除材料（软删除：标记停用，数据保留）")
 def delete_material(material_id: int, db: Session = Depends(get_db), _=Depends(require_admin)):
     row = db.get(Material, material_id)
     if row is None:
         raise ApiError("材料不存在", code=40421, status_code=404)
 
-    refs = 0
-    for model in (InboundItem, OutboundItem, TransferItem, StocktakeItem, ProjectMaterial):
-        refs += db.execute(
-            select(func.count()).select_from(model).where(model.material_id == material_id)
-        ).scalar() or 0
-    if refs:
-        raise ApiError("该材料已被单据或项目清单引用，只能停用不能删除", code=40037)
-
-    stock = db.execute(
-        select(func.count()).select_from(Inventory).where(
-            Inventory.material_id == material_id, Inventory.qty != 0
-        )
-    ).scalar()
-    if stock:
-        raise ApiError("该材料还有库存，不能删除", code=40038)
-
-    db.delete(row)
+    # 软删除：只把状态置为停用，不物理移除记录。历史单据、项目清单与库存流水
+    # 都要靠这条记录保持可追溯，一旦真删，老单据就会指向空对象；需要恢复时
+    # 调用 PATCH /{material_id}/status 即可。
+    row.status = DISABLED
     db.commit()
-    return {"deleted": material_id}
+    db.refresh(row)
+    return {"deleted": material_id, "soft": True, "status": row.status}
