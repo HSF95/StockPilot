@@ -337,7 +337,8 @@ POST /api/auth/login
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| POST | `/api/agent/chat` | 对话入口：解析 → 确认 → 执行（前端在用） |
+| POST | `/api/agent/chat` | 对话入口：解析 → 确认 → 执行（一次性返回） |
+| POST | `/api/agent/chat/stream` | 同上，SSE 流式（页面在用） |
 | POST | `/api/agent/execute` | 按结构化计划落库，或执行只读查询（回调模式，备用） |
 
 ### 11.1 对话入口
@@ -369,7 +370,34 @@ POST /api/agent/chat
 执行失败时 `ok=false`，`error` 取 `INSUFFICIENT_STOCK`、`BAD_PLAN`、`SQL_REJECTED`、`SQL_ERROR`、`DIFY_ERROR`。
 所有业务失败都是 HTTP 200 + `ok=false`，前端按 `reply` 直接展示即可。
 
-### 11.2 计划执行入口
+### 11.2 流式对话
+
+请求体与 11.1 完全一致，响应是 `text/event-stream`，四类事件：
+
+| event | data | 说明 |
+| --- | --- | --- |
+| `stage` | `{"label": "正在理解你的意思"}` | 当前节点在做什么，节点名已转成人话 |
+| `delta` | `{"text": "增量片段"}` | 给人看的正文，逐段到达 |
+| `final` | 与 11.1 的响应体同构 | 收齐后执行完动作的结果，含 `plan` / `rows` / `order_no` |
+| `error` | `{"message": "…"}` | 失败原因，流到此结束 |
+
+```
+event: stage
+data: {"label": "正在理解你的意思"}
+
+event: delta
+data: {"text": "**待确认｜入库**\n\n"}
+
+event: final
+data: {"ok": true, "action": "confirm", "plan": { … }, "conversation_id": "…"}
+```
+
+两条约定：
+
+- **信封不外发**。正文里出现 ` ```wms ` 之后的内容不会再推给前端，前端收到的 `delta` 一定是可以直接显示的文本。
+- **写库仍只发生一次**。流式只改变"文本怎么送到界面"，`execute` / `query` 仍走 `_dispatch`，与非流式同一条路径，不会因为流式重放或多推一段而重复建单。
+
+### 11.3 计划执行入口
 
 ```json
 POST /api/agent/execute
@@ -384,7 +412,7 @@ POST /api/agent/execute
 
 响应字段：`ok`、`intent`、`order_no`、`message`、`rows`/`row_count`、`stock`、`error`。
 
-### 11.3 配置与鉴权
+### 11.4 配置与鉴权
 
 `backend/.env`：
 
@@ -394,7 +422,7 @@ DIFY_API_KEY=app-xxxxxxxx        # Dify 应用的 API 访问密钥，不进仓�
 AGENT_OPERATOR=智能助手           # 落到单据 created_by 与流水 operator
 ```
 
-`/agent/chat` 走系统登录态；`/agent/execute` 默认放行，设了 `AGENT_TOKEN` 后必须带 `X-Agent-Token` 头。
+`/agent/chat` 与 `/agent/chat/stream` 走系统登录态（前端带 `Authorization`）；`/agent/execute` 默认放行，设了 `AGENT_TOKEN` 后必须带 `X-Agent-Token` 头。
 
 ---
 

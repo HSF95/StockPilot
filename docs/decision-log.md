@@ -246,3 +246,18 @@
   - 后端新增 `services/agent_plan.py`（计划执行与只读闸门）、`services/dify.py`（客户端）、`services/order_items.py`（明细规范化，与界面开单同源）、`routers/agent_chat.py`；`routers/agent.py` 改为薄封装；
   - Dify 应用的 API 密钥落在 `backend/.env`（`DIFY_API_KEY`），不进仓库；
   - 前端在标题栏加常驻入口，右侧抽屉按手机比例展示对话，确认单以表格 + 「确认执行」按钮呈现，不让模型替用户点确认。
+
+## D-015 对话改 SSE 流式，密钥与执行都留在后端
+
+- **日期**：2026-11-20
+- **背景**：单轮耗时 5~13 秒（system prompt 约 1.2K token），原来要等整段返回才渲染，界面上只有一个三点加载，观感与"没反应"无异。Dify `/v1/chat-messages` 本身支持 `response_mode=streaming`，chatflow 还会推 `node_started`，具备做"边写边显示 + 报进度"的条件。
+- **选项**：A 前端直连 Dify 拿流 / B 后端转发为 SSE / C 不做真流式，只轮播安慰文案。
+- **结论**：B 为主，C 只在首个事件到达前兜底。
+- **理由**：A 要把 API 密钥发到浏览器，且浏览器直连 `192.1.80.109` 受网络与跨域双重限制；C 单独用会让"进度"变成编造的信息，用户等十秒看到五句不同的话，反而更焦虑。B 的密钥、鉴权、执行都留在服务端，前端只消费事件。
+- **影响**：
+  - `services/dify.py` 抽出 `_build_request`，新增 `stream()`，按行解析 SSE；`chat()` 行为不变；
+  - 新增 `POST /api/agent/chat/stream`，事件分 `stage` / `delta` / `final` / `error` 四类；节点标题在服务端映射成人话，DSL 改动不用同步前端；
+  - `agent_chat.py` 抽出 `_dispatch`，流式与一次性入口共用同一条写库路径，"流式"只改变文本怎么送到界面，不改变动作为何发生；
+  - 信封在服务端过滤：正文出现 ` ```wms ` 后停止外发，前端收到的 `delta` 一定是可显示文本；
+  - 前端新增 `api/agentStream.ts`（fetch + ReadableStream 手工解 SSE，axios 走 XHR 拿不到流），流式通道不可用时自动退回 `/agent/chat`；
+  - 测试从 27 项扩到 44 项，覆盖事件顺序、信封不外泄、正文与 `final.reply` 一致、确认单不动库存。
