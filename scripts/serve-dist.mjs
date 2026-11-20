@@ -17,6 +17,9 @@ const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
+  // OCR 核心是 wasm，缺这个 MIME 会让 instantiateStreaming 被浏览器拒绝，
+  // tesseract 只能回退到 arrayBuffer 再编译（多一次全量请求，慢约 1 秒）。
+  '.wasm': 'application/wasm',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
