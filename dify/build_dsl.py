@@ -213,14 +213,19 @@ def envelope(action, extra=""):
     return '\n\n```wms\n{"action": "%s"%s}\n```\n' % (action, extra)
 
 
-def assigner_node(title, x, y, conv_name, value_selector=None):
-    item = {"variable_selector": ["conversation", conv_name]}
-    if value_selector is None:
-        # 清空用 set + 空串：Dify 的 clear 只接受 input_type=variable（不接常量），
-        # 而 set 就是「手动指定固定值」，语义等价且是官方支持的组合。
-        item.update({"input_type": "constant", "operation": "set", "value": ""})
-    else:
-        item.update({"input_type": "variable", "operation": "over-write", "value": value_selector})
+def assigner_node(title, x, y, conv_name, value_selector):
+    """写入会话变量。
+
+    清空也走 over-write：Dify 的 clear 只接受 input_type=variable、不接受常量来源，
+    而 set + 空串会被前端拦成「变量不能为空」。所以统一用「覆盖为代码节点里的空串」，
+    这条组合已在「记录待确认计划」上实测通过。
+    """
+    item = {
+        "variable_selector": ["conversation", conv_name],
+        "input_type": "variable",
+        "operation": "over-write",
+        "value": value_selector,
+    }
     return add_node("assigner", title, x, y, h=98, version="2", items=[item], desc="")
 
 
@@ -371,7 +376,8 @@ def build():
     ], temperature=0.1, max_tokens=900, memory=True, h=110)
     parse = code_node("落库要素校验", 940, 320, code_parse,
                       [("router_text", [router, "text"]), ("q", [pre, "q"]), ("pending_json", [pre, "pending_json"])],
-                      ["route", "intent", "form_md", "ask_text", "reply_text", "plan_json", "query_text"], h=120)
+                      ["route", "intent", "form_md", "ask_text", "reply_text", "plan_json", "query_text",
+                       "empty"], h=120)
     br = ifelse_node("按意图分流", 1240, 320, [
         case("true", [cond(uid("c1"), [parse, "route"], "is", "fill_form")]),
         case(uid("c2"), [cond(uid("c3"), [parse, "route"], "is", "ask_more")]),
@@ -392,7 +398,7 @@ def build():
                           "{{#%s.ask_text#}}" % parse + envelope("ask"), h=200)
 
     # ---------- 分支：取消
-    clear_cancel = assigner_node("清空待确认", 1560, 380, "pending_action", None)
+    clear_cancel = assigner_node("清空待确认", 1560, 380, "pending_action", [parse, "empty"])
     ans_cancel = answer_node("取消回执", 1860, 380,
                              "{{#%s.reply_text#}}" % parse + envelope("cancel"), h=170)
 
@@ -446,7 +452,7 @@ def build():
 {{#%s.summary#}}
 
 请补充材料、数量或仓库后重试。""" % wsql + envelope("blocked"), h=230)
-    clear_done = assigner_node("执行后清空待确认", 2160, 1180, "pending_action", None)
+    clear_done = assigner_node("执行后清空待确认", 2160, 1180, "pending_action", [parse, "empty"])
     ans_w_exec = answer_node("计划已确认", 2460, 1180, """**已确认，计划已提交**
 
 {{#%s.summary#}}

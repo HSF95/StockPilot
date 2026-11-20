@@ -56,19 +56,21 @@
 | --- | --- | --- | --- |
 | 模型绑定 | 两个 LLM 节点「意图与要素解析」「生成查询 SQL」 | provider `yangyaofei/vllm/vllm`，模型 `/model/Qwen38-27B-FP8` | 节点里重新选一次模型，保存 |
 | 会话变量 | 编排页画布右上方「变量」→「会话变量」标签 | 有 `pending_action`（字符串，默认空） | 手动新建同名变量 |
-| 三个赋值节点 | 画布上「记录待确认计划」「清空待确认」「执行后清空待确认」 | 目标均为 `conversation.pending_action`，操作为 `over-write`（覆盖为变量）/ `set`（设为空串） | 手动重选目标变量 |
+| 三个赋值节点 | 画布上「记录待确认计划」「清空待确认」「执行后清空待确认」 | 目标均为 `conversation.pending_action`，操作均为 `over-write` | 手动重选目标变量 |
 
 **变量面板不在「应用设置」里**：打开编排页面（画布），顶部工具栏右端、靠近「预览」「发布」的位置有一个「变量」入口，点开是抽屉，分「会话变量」「环境变量」两个标签页。会话变量和环境变量都随 DSL 导入、自带默认值，这一步是**核对**不是新建。
 
-**赋值节点的字段组合要点**（踩过两次，都在节点执行时才报错，导入时不报）：
+**赋值节点为什么全用 `over-write`**（这里踩了三次，值得记一下）：
 
-| 操作 | 取值来源 | 说明 |
-| --- | --- | --- |
-| `over-write` | `variable` | 覆盖为上游变量，必须给 selector |
-| `set` | `constant` | 手动指定固定值 |
-| `clear` | `variable` | **不能配 `constant`**，否则报 `Input type constant is not supported for operation clear` |
+| 操作 | 取值来源 | 能否用 | 原因 |
+| --- | --- | --- | --- |
+| `over-write` | `variable` | ✅ 用它 | 覆盖为上游变量，本 DSL 三个赋值节点统一走这条 |
+| `clear` | `variable` | ❌ | 配 `constant` 会报 `Input type constant is not supported for operation clear` |
+| `set` | `constant` | ❌ | 值填空串会被发布前检查拦成「变量不能为空」 |
 
-本 DSL 里清空待确认用的是 `set` + 空字符串，而不是 `clear`：`preprocess.py` 判空只看是否为空串，两者效果一致，而 `set` 的组合更稳。另外 `over-write` 必须带连字符，写成 `overwrite` 会报 `VariableAssignerNodeData` 枚举错误。
+所以「清空待确认」不是用 `clear`，而是**覆盖成「落库要素校验」节点输出的 `empty`（恒为空串）**。`preprocess.py` 判空只看是否为空串，效果完全一致，而这条组合已在「记录待确认计划」上实测通过，不必赌 Dify 的字段组合。
+
+另外 `over-write` 必须带连字符，写成 `overwrite` 会报 `VariableAssignerNodeData` 枚举错误。
 
 环境变量只剩一个（可留空）：
 

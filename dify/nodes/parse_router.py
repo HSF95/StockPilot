@@ -258,6 +258,9 @@ def main(router_text: str, q: str, pending_json: str) -> dict:
             "reply_text": text or reply or "我没太理解你的意思，可以说清楚一点吗？",
             "plan_json": json.dumps(plan or {}, ensure_ascii=False),
             "query_text": "",
+            # 恒为空串，供「清空待确认」赋值节点做 over-write 的取值来源。
+            # Dify 的 clear 只收变量来源、set 又不允许空常量，用它绕开这两条限制。
+            "empty": "",
         }
 
     # ---- 确认 / 取消：不回看当前这句话，直接沿用已确认过的计划

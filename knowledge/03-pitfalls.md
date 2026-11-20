@@ -315,7 +315,7 @@ if it.get("operation") not in allowed:
 
 **教训**：**手写 DSL 时，凡是枚举和字面量都要照目标版本的模型定义抄，不能按英文直觉拼。** `overwrite`、`over-write`、`over_write` 三种写法看起来都对，只有一种能跑。校验脚本的价值也在这里——把三轮"导入—报错—再导入"的试错，换成一次秒级的本地校验。
 
-### E5. 枚举改对了，操作与取值来源的组合还是不合法
+### E5. 清空一个变量，三种写法各挂在不同环节
 
 **现象**：E4 修完，确认单能正常生成；用户回复「确认」，走到"执行后清空待确认"节点又中断：
 
@@ -325,13 +325,18 @@ Run failed: Input type constant is not supported for operation clear
 
 **根因**：赋值节点的合法性与两个字段有关，不只是 `operation` 本身。`clear`（清空）按类型重置，**不接受常量来源**，只能配 `input_type: variable`；而 `set`（设置）才是"手动指定固定值"，只配 `constant`。生成器里把两者写成了 `input_type: constant` + `operation: clear`。
 
-**处置**：清空改用 `set` + 空字符串——预处理节点判空只看"是否为空串"，语义等价，且是官方支持的组合：
+**处置**：改走第三种写法——**用 `over-write` 覆盖成一个恒为空串的变量**。让上游代码节点多输出一个 `empty: ""`，清空节点写成 `input_type: variable` + `operation: over-write` + `value: [parse, "empty"]`：
 
 ```python
-item.update({"input_type": "constant", "operation": "set", "value": ""})
+# parse_router.py 的 out()
+"empty": "",
+# build_dsl.py
+assigner_node("清空待确认", x, y, "pending_action", [parse, "empty"])
 ```
 
-并把组合规则写进校验，让这类错误在本地就暴露：
+这条组合和「记录待确认计划」（`over-write` + `plan_json`）完全同型，而后者已经实测跑通过——**不赌新写法，复用已知可行的写法**。预处理节点判空只看"是否为空串"，覆盖空串与清空语义一致。
+
+同时把组合规则写进校验，让这类错误在本地就暴露：
 
 ```python
 pairs = {"clear": {"variable"}, "set": {"constant"},
@@ -341,7 +346,7 @@ if op in pairs and itype not in pairs[op]:
     err("operation=%s 不支持 input_type=%s" % (op, itype))
 ```
 
-**教训**：**枚举值合法，不等于字段组合合法。** 前一次只校验了 `operation` 的取值集合，把"字面量拼错"堵住了，却没堵住"两个字段互相不兼容"。配置类格式的校验要成对看字段，尤其是"操作 + 来源"这种耦合关系。另外，这类错误依然只在节点执行时抛出，导入阶段照样一路绿灯。
+**教训**：**枚举值合法，不等于字段组合合法；字段组合合法，也不等于能过发布前检查。** 这三层是递进的——`operation` 拼错要执行才报，`operation`+`input_type` 不配也是执行才报，而 `set` 填空串会被**发布前的检查清单**拦下（"变量不能为空"）。同一个"清空"动作，三种写法各挂在不同环节，说明**对着文档猜字段是最贵的试错方式**；更省的做法是找一条已跑通的同类节点，照着它的字段组合复制。
 
 ## 三条元教训
 
