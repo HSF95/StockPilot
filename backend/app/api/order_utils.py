@@ -45,3 +45,19 @@ def day_range(start: date | None, end: date | None):
     begin = datetime.combine(start, time.min) if start else None
     finish = datetime.combine(end, time.max) if end else None
     return begin, finish
+
+
+def ensure_can_recall(order, user) -> None:
+    """撤回已确认单据的权限：管理员不限，其他人限本人当天确认的单据。
+
+    撤回会冲正已写入的库存，等于改历史账。普通仓管只放行“当场发现录错”的
+    场景——单据是本人做的、且当天确认的；隔天的或别人的单据一律找管理员，
+    避免事后翻改期初库存导致账实无法解释。
+    """
+    if getattr(user, "role", "") == "admin":
+        return
+    name = getattr(user, "display_name", "") or getattr(user, "username", "")
+    if order.created_by != name:
+        raise ApiError("只能撤回自己制作的单据，他人的单据请联系管理员", code=40301, status_code=403)
+    if order.confirmed_at and order.confirmed_at.date() != date.today():
+        raise ApiError("非管理员只能撤回当天确认的单据，历史单据请联系管理员", code=40302, status_code=403)

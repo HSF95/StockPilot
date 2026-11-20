@@ -9,10 +9,10 @@ from ...models import OutboundItem, OutboundOrder, Project, Warehouse
 from ...models.base import DRAFT
 from ...schemas import OutboundIn, OutboundOut, Page
 from ...services.code_rule import next_no
-from ...services.stock import StockError, confirm_outbound, void_order
+from ...services.stock import StockError, confirm_outbound, recall_order, void_order
 from ..deps import PageParams, get_current_user, operator_name, page_params
 from ..errors import ApiError
-from ..order_utils import build_items, day_range
+from ..order_utils import build_items, day_range, ensure_can_recall
 from ..paging import paginate
 
 router = APIRouter(prefix="/outbounds", tags=["出库管理"])
@@ -155,6 +155,25 @@ def void(order_id: int, db: Session = Depends(get_db), user=Depends(get_current_
     order = _get(db, order_id)
     try:
         void_order(db, order, operator=operator_name(user))
+    except StockError:
+        db.rollback()
+        raise
+    db.commit()
+    db.refresh(order)
+    return order
+
+
+@router.post("/{order_id}/recall", response_model=OutboundOut, summary="撤回已确认出库单（冲正后回到草稿）")
+def recall(order_id: int, db: Session = Depends(get_db), user=Depends(get_current_user)):
+    """把已确认的单据退回草稿，供录错后修改重确认。
+
+    与作废的区别是终态：撤回后单据仍可用，库存已按原单冲正。
+    权限：管理员不限，普通仓管限本人当天确认的单据。
+    """
+    order = _get(db, order_id)
+    ensure_can_recall(order, user)
+    try:
+        recall_order(db, order, operator=operator_name(user))
     except StockError:
         db.rollback()
         raise

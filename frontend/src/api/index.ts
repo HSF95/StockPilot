@@ -79,6 +79,8 @@ function orderApi(resource: 'inbounds' | 'outbounds' | 'transfers') {
     update: (id: number, data: unknown) => put(`/${resource}/${id}`, data),
     remove: (id: number) => del(`/${resource}/${id}`),
     confirm: (id: number) => post(`/${resource}/${id}/confirm`),
+    /** 撤回：已确认退回草稿并冲正库存，改完可重新确认 */
+    recall: (id: number) => post(`/${resource}/${id}/recall`),
     void: (id: number) => post(`/${resource}/${id}/void`),
   }
 }
