@@ -170,8 +170,14 @@ def llm_node(title, x, y, prompts, *, temperature=0.1, max_tokens=1024,
                 "max_tokens": max_tokens,
                 # Qwen3 默认先输出思考过程，关掉它：既省时间，也避免思考内容把
                 # max_tokens 吃光、导致后半段 JSON 被截断（截断后解析失败会退化成闲聊）。
-                # 必须是对象，写成字符串 Dify 不会解开，vLLM 只会当未知字段忽略。
-                "extra_body": {"chat_template_kwargs": {"enable_thinking": False}},
+                # 这一版 vllm provider 对 extra_body 做了「必须是字符串」的 pydantic
+                # 校验，传对象会在模型节点执行时抛
+                # PluginInvokeError: Model Parameter extra_body should be string。
+                # 所以这里传 JSON 文本，Dify 收到后自己 loads 再透传给 vLLM。
+                "extra_body": json.dumps(
+                    {"chat_template_kwargs": {"enable_thinking": False}},
+                    ensure_ascii=False,
+                ),
             },
             "mode": "chat",
             "name": MODEL_NAME,

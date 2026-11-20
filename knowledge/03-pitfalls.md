@@ -356,25 +356,27 @@ if op in pairs and itype not in pairs[op]:
 1. 先怀疑状态丢了——但移库那轮明明正常出了确认单，`记录待确认计划` 节点执行过，`pending_action` 应该有值；
 2. 直连 Dify 拿原始响应，看到 `usage.completion_tokens = 1329`，而节点配的 `max_tokens = 900`——**输出比上限还多**；
 3. 直连 vLLM 做对照：默认 2.3 秒、带 `chat_template_kwargs.enable_thinking=false` 只要 0.5 秒，说明模型本身不慢，**60 秒是 Dify 侧**；
-4. 回看 DSL，发现 `extra_body` 被写成了**字符串** `'{"chat_template_kwargs": {...}}'`。
+4. 回看 DSL，发现 `extra_body` 是**字符串** `'{"chat_template_kwargs": {...}}'`，于是判定"字符串导致 Dify 不解开"，改成了对象。
 
-**根因**：`extra_body` 是字符串时 Dify 不会解开，vLLM 只当未知字段丢掉，thinking 照常开启。模型先吐了一千多个 token 的思考内容，把 `max_tokens: 900` 的额度吃光，后面的 JSON 尾巴被截断——`_extract_json` 找不到完整对象，`intent` 落回 `unknown`，于是走了闲聊兜底分支。上一轮能成功，只是那轮思考得短一些，刚好没超额度。
+**第二层错**：改成对象后导入，模型节点第一轮就抛 `PluginInvokeError: Model Parameter extra_body should be string.`——没等到"慢"，直接在入口被拦下。vllm provider 把 `completion_params` 交给 pydantic 校验，`extra_body` 声明为 `str`，传对象（哪怕结构完全正确）也是类型错误。
 
-**处置**：三件事一起做，缺一不可。
+**修正后的结论**：`extra_body` **必须传 JSON 字符串**。Dify 收到字符串后自己 `json.loads`，再作为 `extra_body` 透传给 vLLM——所以"字符串化 JSON 一定静默失效"这个推断不成立，在这个 provider 里字符串恰恰是唯一合法形态。第一次的修改方向是反的：真正的问题不是"格式不对导致 thinking 没关"，而是 `max_tokens: 900` 小于那轮的实际输出（`completion_tokens: 1329`），JSON 尾巴被截断。
+
+**处置**：
 
 ```python
-# 1. 参数写成对象，不要用 json.dumps
-"extra_body": {"chat_template_kwargs": {"enable_thinking": False}},
-# 2. 额度留足，即使 thinking 没关掉也别截断 JSON
+# 1. 参数传 JSON 字符串（对象会被 pydantic 拦下）
+"extra_body": json.dumps({"chat_template_kwargs": {"enable_thinking": False}}),
+# 2. 额度留足，即使某一轮思考偏长也别截断 JSON
 max_tokens=1500,
 # 3. 确认/取消走词表兜底，不依赖模型判断
 cmd = _command(q)
 if cmd: action = cmd
 ```
 
-校验脚本里同步加了两条：`extra_body` 必须是 dict 且 `enable_thinking is False`；`max_tokens` 不得小于 1200。
+校验脚本同步改成正向约束：`extra_body` 必须是 `str`、能被 `json.loads`、且解析出的 `enable_thinking is False`；`max_tokens` 不得小于 1200。
 
-**教训**：**结构化的性能问题，要用数据拆开看，不能靠加时延或重试掩盖。** "慢"和"错"在这件事里是同一个原因：思考内容吃掉了输出额度。如果当时只是把超时从 60 秒调到 120 秒，问题会从"报错"变成"偶尔正确"，更难查。另外一条：**配置文件里的"字符串化 JSON"是最隐蔽的坑**，它在导出、导入、语法检查里全都合法，只有运行时静默失效。
+**教训**：**结构化的性能问题，要用数据拆开看，不能靠加时延或重试掩盖。** "慢"和"错"在这件事里是同一个原因：思考内容吃掉了输出额度。如果当时只是把超时从 60 秒调到 120 秒，问题会从"报错"变成"偶尔正确"，更难查。另一条：**"合法"要分环节确认。** 对象写法在 YAML、导入、发布前检查里全都通过，只有模型节点真正执行时才被 pydantic 拦下；字符串写法又曾被自己判成"静默失效"。两次都错在把上一层的通过当成了下一层的保证——类型问题只有跑一次真实请求才能定论。
 
 ## 三条元教训
 

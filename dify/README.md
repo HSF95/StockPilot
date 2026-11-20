@@ -48,15 +48,16 @@
 
 1. Dify → 工作室 → 创建空白应用 → 选「Chatflow」；
 2. 右上角「…」→ 导入 DSL 文件 → 选 `wms-query-agent.yml`（已有应用就覆盖导入）；
-3. 导入后**先做下面三项核对**，再开始对话。
+3. 导入后**先做下面四项核对**，再开始对话。
 
-### 导入后必查三项
+### 导入后必查四项
 
 | 检查项 | 位置 | 期望 | 不通过怎么办 |
 | --- | --- | --- | --- |
 | 模型绑定 | 两个 LLM 节点「意图与要素解析」「生成查询 SQL」 | provider `yangyaofei/vllm/vllm`，模型 `/model/Qwen38-27B-FP8` | 节点里重新选一次模型，保存 |
 | 会话变量 | 编排页画布右上方「变量」→「会话变量」标签 | 有 `pending_action`（字符串，默认空） | 手动新建同名变量 |
 | 三个赋值节点 | 画布上「记录待确认计划」「清空待确认」「执行后清空待确认」 | 目标均为 `conversation.pending_action`，操作均为 `over-write` | 手动重选目标变量 |
+| 模型高级参数 | 两个 LLM 节点的模型设置 → 参数 | `extra_body` 为**字符串** `{"chat_template_kwargs": {"enable_thinking": false}}` | 见本文第十节末段；写成对象会直接抛 `should be string` |
 
 **变量面板不在「应用设置」里**：打开编排页面（画布），顶部工具栏右端、靠近「预览」「发布」的位置有一个「变量」入口，点开是抽屉，分「会话变量」「环境变量」两个标签页。会话变量和环境变量都随 DSL 导入、自带默认值，这一步是**核对**不是新建。
 
@@ -296,7 +297,13 @@ cd backend
 Qwen3 默认会先输出思考过程（`content` 里混入推理文本和 `</think>` 残片），两个 LLM 节点都已在
 `extra_body` 里关闭 thinking。改模型配置时不要丢掉这一项，否则 JSON 解析会失败。
 
-**`extra_body` 必须是对象，不能写成字符串。** 写成 `'{"chat_template_kwargs": ...}'` 这种形式，Dify 不会替你解开，vLLM 只当未知字段丢掉，结果就是 thinking 照常开着——表现为单轮突然变成 60 秒、且 `max_tokens` 被思考内容吃光，后半段 JSON 被截断，解析失败后退化成"我没太理解你的意思"。两个 LLM 节点的 `max_tokens` 因此都设到 1200 以上。
+**`extra_body` 必须写成 JSON 字符串，不能写成对象。** 这一版 vllm provider 对 `completion_params` 做 pydantic 校验，`extra_body` 声明为 `str`；写成 `{"chat_template_kwargs": {...}}` 会在模型节点执行时直接抛 `PluginInvokeError: Model Parameter extra_body should be string.`。正确写法（`build_dsl.py` 已用 `json.dumps` 生成）：
+
+```yaml
+extra_body: '{"chat_template_kwargs": {"enable_thinking": false}}'
+```
+
+Dify 拿到字符串后自己 `json.loads` 再透传给 vLLM。两个 LLM 节点的 `max_tokens` 仍保持 1200 以上（现在 1500 / 1200）——万一某一轮思考没被关掉、输出偏长，也不至于把 JSON 尾巴截断。
 
 ### 确认 / 取消为什么不靠模型判断
 

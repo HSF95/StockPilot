@@ -483,9 +483,7 @@ workflow:
             temperature: 0.1
             top_p: 0.8
             max_tokens: 1500
-            extra_body:
-              chat_template_kwargs:
-                enable_thinking: false
+            extra_body: '{"chat_template_kwargs": {"enable_thinking": false}}'
           mode: chat
           name: /model/Qwen38-27B-FP8
           provider: yangyaofei/vllm/vllm
@@ -1434,9 +1432,7 @@ workflow:
             temperature: 0.0
             top_p: 0.8
             max_tokens: 1200
-            extra_body:
-              chat_template_kwargs:
-                enable_thinking: false
+            extra_body: '{"chat_template_kwargs": {"enable_thinking": false}}'
           mode: chat
           name: /model/Qwen38-27B-FP8
           provider: yangyaofei/vllm/vllm
