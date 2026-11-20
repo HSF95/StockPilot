@@ -103,6 +103,29 @@ class FakeDify(BaseHTTPRequestHandler):
                 + envelope("confirm", {"plan": TRANSFER_PLAN})
             )
 
+        # 流式请求：按 SSE 分帧回，正文与信封分两片，用来验证"信封不外泄"
+        if body.get("response_mode") == "streaming":
+            cut = text.find("```wms")
+            head = text[:cut] if cut >= 0 else text
+            tail = text[cut:] if cut >= 0 else ""
+            frames = [
+                {"event": "workflow_started", "data": {}},
+                {"event": "node_started", "data": {"title": "统一输入"}},
+                {"event": "node_started", "data": {"title": "意图与要素解析"}},
+            ]
+            for piece in (head, tail):
+                if piece:
+                    frames.append({"event": "message", "answer": piece, "conversation_id": conversation_id})
+            frames.append({"event": "message_end", "conversation_id": conversation_id})
+            raw = "".join("data: %s\n\n" % json.dumps(f, ensure_ascii=False) for f in frames).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            self.wfile.flush()
+            return
+
         payload = json.dumps(
             {
                 "event": "message",
@@ -133,6 +156,31 @@ def post(path, body, timeout=30):
     )
     with urllib.request.urlopen(request, timeout=timeout) as resp:
         return json.loads(resp.read().decode())
+
+
+def post_stream(path, body, timeout=30):
+    """读 SSE，返回 [(event, data), ...]。"""
+    request = urllib.request.Request(
+        "http://127.0.0.1:%d%s" % (APP_PORT, path),
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    events = []
+    with urllib.request.urlopen(request, timeout=timeout) as resp:
+        buffer = ""
+        for raw in resp:
+            buffer += raw.decode("utf-8", "replace")
+            while "\n\n" in buffer:
+                block, buffer = buffer.split("\n\n", 1)
+                event, data = "message", ""
+                for line in block.split("\n"):
+                    if line.startswith("event:"):
+                        event = line[6:].strip()
+                    elif line.startswith("data:"):
+                        data += line[5:].strip()
+                if data:
+                    events.append((event, json.loads(data)))
+    return events
 
 
 def q(sql, args=()):
@@ -247,6 +295,42 @@ def main():
         check("ok=false", r.get("ok") is False, r)
         check("action=error", r.get("action") == "error", r.get("action"))
         check("给出人话提示", "请输入" in (r.get("reply") or ""), r.get("reply"))
+
+        print("\n[6] 流式：先出进度、再出正文、信封不外泄")
+        events = post_stream("/api/agent/chat/stream", {"message": "把5吨螺纹钢筋HRB400 φ12从中心材料库移到一号线现场库"})
+        names = [name for name, _ in events]
+        labels = [data.get("label") for name, data in events if name == "stage"]
+        deltas = [data.get("text") or "" for name, data in events if name == "delta"]
+        finals = [data for name, data in events if name == "final"]
+
+        check("有 stage 事件", "stage" in names, names)
+        check("stage 用节点名转人话", "正在理解你的意思" in labels, labels)
+        check("有 delta 事件", len(deltas) >= 1, len(deltas))
+        check("delta 不含 wms 信封", all("```wms" not in text for text in deltas), deltas)
+        check("delta 不含信封里的 action 字段", all('"action"' not in text for text in deltas))
+        check("以 final 收尾", names and names[-1] == "final", names[-3:])
+        check("final 只有一条", len(finals) == 1, len(finals))
+
+        final = finals[0] if finals else {}
+        check("final ok=true", final.get("ok") is True, final)
+        check("final action=confirm", final.get("action") == "confirm", final.get("action"))
+        check("final 带回计划", isinstance(final.get("plan"), dict) and final["plan"].get("material_id") == 1)
+        check("final 带回会话号", bool(final.get("conversation_id")), final.get("conversation_id"))
+        check(
+            "流出的正文与 final 正文一致",
+            "".join(deltas).strip() == (final.get("reply") or "").strip(),
+            (("".join(deltas))[:40], (final.get("reply") or "")[:40]),
+        )
+        check("确认单未动库存", q("select count(*) from transfer_order where status='draft'")[0][0] == draft_before)
+
+        print("\n[7] 流式查询：final 带 rows 与可执行 SQL")
+        events = post_stream("/api/agent/chat/stream", {"message": "中心材料库现在有多少水泥？"})
+        final = [data for name, data in events if name == "final"][0]
+        check("action=answer", final.get("action") == "answer", final.get("action"))
+        check("带 rows", isinstance(final.get("rows"), list) and len(final["rows"]) > 0)
+        check("正文非空", bool((final.get("reply") or "").strip()), (final.get("reply") or "")[:60])
+        # SQL 属于信封内容，正文里不该出现；前端另用表格展示结果
+        check("final 的 sql 字段可用", str(final.get("sql") or "").lower().startswith("select"), final.get("sql"))
 
     finally:
         server.terminate()

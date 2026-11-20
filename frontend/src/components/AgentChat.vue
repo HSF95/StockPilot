@@ -10,6 +10,7 @@
  */
 import { computed, nextTick, ref } from 'vue'
 import { agentApi } from '../api'
+import { chatStream } from '../api/agentStream'
 
 defineEmits<{ (e: 'close'): void }>()
 
@@ -42,6 +43,10 @@ interface Message {
   rows?: Record<string, any>[]
   failed?: boolean
   handled?: boolean
+  /** 正在流式接收：气泡里显示进度小字与光标 */
+  streaming?: boolean
+  /** 当前阶段文案：优先用后端报的节点名，没有就轮播安慰句 */
+  stage?: string
   time: string
 }
 
@@ -106,9 +111,44 @@ function scrollToBottom() {
   })
 }
 
-function push(message: Omit<Message, 'id' | 'time'>) {
+function push(message: Omit<Message, 'id' | 'time'>): Message {
   messages.value.push({ ...message, id: ++seq, time: now() })
   scrollToBottom()
+  // 返回数组里的那一份（已被 reactive 包装），后续流式改动才能触发渲染
+  return messages.value[messages.value.length - 1]
+}
+
+/** 等模型首个字之前，用这几句轮播填住空白；后端一旦报真实节点就停掉。 */
+const COMFORT_LINES = [
+  '正在读懂你的意思…',
+  '正在翻材料清单…',
+  '正在比对手头的库存…',
+  '慢一点，结果才准…',
+  '就快好了…',
+]
+
+let comfortTimer: ReturnType<typeof setInterval> | null = null
+let comfortIndex = 0
+let comfortTarget: Message | null = null
+
+function startComfort(message: Message) {
+  stopComfort()
+  comfortTarget = message
+  comfortIndex = 0
+  message.stage = COMFORT_LINES[0]
+  comfortTimer = setInterval(() => {
+    if (!comfortTarget) return
+    comfortIndex = (comfortIndex + 1) % COMFORT_LINES.length
+    comfortTarget.stage = COMFORT_LINES[comfortIndex]
+  }, 2600)
+}
+
+function stopComfort() {
+  if (comfortTimer) {
+    clearInterval(comfortTimer)
+    comfortTimer = null
+  }
+  comfortTarget = null
 }
 
 function planRows(plan: PlanShape) {
@@ -140,6 +180,18 @@ function columnsOf(rows: Record<string, any>[]) {
   return Object.keys(rows[0]).slice(0, 5)
 }
 
+/** 把后端结果落到消息上。流式正常结束与回退到一次性接口，都走这里。 */
+function applyResult(msg: Message, res: any) {
+  if (res?.conversation_id) conversationId.value = res.conversation_id
+  msg.action = res?.action
+  msg.plan = res?.plan
+  msg.rows = res?.rows
+  msg.failed = res?.ok === false
+  // 后端的 reply 比流式到的那段更完整（执行成功时会补上单号与库存变化）
+  if (res?.reply) msg.text = res.reply
+  else if (!msg.text && res?.message) msg.text = res.message
+}
+
 async function send(text: string) {
   const content = text.trim()
   if (!content || sending.value) return
@@ -153,23 +205,42 @@ async function send(text: string) {
   const pending = [...messages.value].reverse().find((m) => m.action === 'confirm' && !m.handled)
   if (pending) pending.handled = true
 
+  const msg = push({ role: 'assistant', text: '', streaming: true })
+  startComfort(msg)
+
   try {
-    const res = await agentApi.chat({
-      message: content,
-      conversation_id: conversationId.value || undefined,
-    })
-    if (res?.conversation_id) conversationId.value = res.conversation_id
-    push({
-      role: 'assistant',
-      text: res?.reply || res?.message || '（没有返回内容）',
-      action: res?.action,
-      plan: res?.plan,
-      rows: res?.rows,
-      failed: res?.ok === false,
-    })
+    await chatStream(
+      { message: content, conversation_id: conversationId.value || undefined },
+      {
+        onStage: (label) => {
+          // 真实节点进度到了，停掉安慰句，避免两套说法打架
+          stopComfort()
+          msg.stage = label
+        },
+        onDelta: (piece) => {
+          msg.text += piece
+          scrollToBottom()
+        },
+        onFinal: (data) => applyResult(msg, data),
+      },
+    )
   } catch (err: any) {
-    push({ role: 'assistant', text: err?.message || '请求失败，请稍后重试', failed: true })
+    // 流式通道不可用（旧后端、反向代理不支持 SSE）时退回一次性接口，别让人白等
+    try {
+      const res = await agentApi.chat({
+        message: content,
+        conversation_id: conversationId.value || undefined,
+      })
+      applyResult(msg, res)
+    } catch (fallbackErr: any) {
+      msg.failed = true
+      msg.text = msg.text || err?.message || fallbackErr?.message || '请求失败，请稍后重试'
+    }
   } finally {
+    stopComfort()
+    msg.streaming = false
+    msg.stage = ''
+    if (!msg.text) msg.text = '（没有返回内容）'
     sending.value = false
     scrollToBottom()
   }
@@ -211,8 +282,13 @@ function onEnter(event: KeyboardEvent) {
       </div>
 
       <div v-for="msg in messages" :key="msg.id" class="row" :class="msg.role">
-        <div class="bubble" :class="{ failed: msg.failed }">
-          <div class="text" v-html="formatText(msg.text)" />
+        <div class="bubble" :class="{ failed: msg.failed, streaming: msg.streaming }">
+          <div v-if="msg.text" class="text" v-html="formatText(msg.text)" />
+
+          <div v-if="msg.streaming" class="stage">
+            <i class="pulse" />
+            <span>{{ msg.stage || '正在处理…' }}</span>
+          </div>
 
           <div v-if="msg.action === 'confirm' && msg.plan" class="confirm-card">
             <table class="plan">
@@ -244,10 +320,6 @@ function onEnter(event: KeyboardEvent) {
 
           <span class="time">{{ msg.time }}</span>
         </div>
-      </div>
-
-      <div v-if="sending" class="row assistant">
-        <div class="bubble typing"><span></span><span></span><span></span></div>
       </div>
     </div>
 
@@ -496,27 +568,51 @@ function onEnter(event: KeyboardEvent) {
   margin-top: 8px;
 }
 
-.typing {
-  display: inline-flex;
+/* 流式接收中：气泡留出最小宽度，避免只有一个进度点时空成一条细线 */
+.bubble.streaming {
+  min-width: 172px;
+}
+
+/* 正文末尾的光标，让人知道字还在往外走 */
+.bubble.streaming .text::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 12px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: var(--ct-primary);
+  animation: caret 1s steps(2, start) infinite;
+}
+
+@keyframes caret {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+/* 阶段小字：真实节点进度优先，没有则轮播安慰句 */
+.stage {
+  display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 12px 14px;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ct-text-4);
 }
 
-.typing span {
-  width: 5px;
-  height: 5px;
+.pulse {
+  width: 6px;
+  height: 6px;
+  flex: none;
   border-radius: 50%;
-  background: var(--ct-text-4);
+  background: var(--ct-primary);
   animation: blink 1.2s infinite ease-in-out;
-}
-
-.typing span:nth-child(2) {
-  animation-delay: 0.18s;
-}
-
-.typing span:nth-child(3) {
-  animation-delay: 0.36s;
 }
 
 @keyframes blink {

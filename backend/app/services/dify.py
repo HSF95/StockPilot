@@ -18,11 +18,7 @@ class DifyError(Exception):
     """调用 Dify 失败：网络不通、鉴权失败、应用内部报错。"""
 
 
-def chat(query: str, conversation_id: str = "", user: str = "wms-agent") -> dict:
-    """发一句话给 chatflow，返回原始响应。
-
-    响应里的 conversation_id 必须由调用方保存，下一轮带回来，多轮上下文才接得上。
-    """
+def _build_request(query: str, conversation_id: str, user: str, mode: str) -> urllib.request.Request:
     if not settings.dify_api_key:
         raise DifyError("未配置 DIFY_API_KEY，请在 backend/.env 中填写 Dify 应用的 API 密钥")
 
@@ -30,33 +26,77 @@ def chat(query: str, conversation_id: str = "", user: str = "wms-agent") -> dict
     payload = {
         "inputs": {},
         "query": query,
-        "response_mode": "blocking",
+        "response_mode": mode,
         "conversation_id": conversation_id or "",
         "user": user,
         "auto_generate_name": False,
     }
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    request = urllib.request.Request(
+    return urllib.request.Request(
         url,
         data=body,
         headers={
             "Content-Type": "application/json",
             "Authorization": "Bearer %s" % settings.dify_api_key,
+            # 流式必须显式声明，否则某些反代会攒够一整块再吐出，前端看到的就是"最后一次性出现"
+            "Accept": "text/event-stream" if mode == "streaming" else "application/json",
         },
     )
 
+
+def _http_error(exc: urllib.error.HTTPError) -> DifyError:
+    raw = ""
+    try:
+        raw = exc.read().decode("utf-8", "replace")
+        detail = json.loads(raw).get("message") or raw
+    except Exception:
+        detail = raw or str(exc)
+    return DifyError("Dify 返回 %s：%s" % (exc.code, detail))
+
+
+def chat(query: str, conversation_id: str = "", user: str = "wms-agent") -> dict:
+    """发一句话给 chatflow，返回原始响应。
+
+    响应里的 conversation_id 必须由调用方保存，下一轮带回来，多轮上下文才接得上。
+    """
+    request = _build_request(query, conversation_id, user, "blocking")
     try:
         with urllib.request.urlopen(request, timeout=settings.dify_timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        raw = ""
-        try:
-            raw = exc.read().decode("utf-8", "replace")
-            detail = json.loads(raw).get("message") or raw
-        except Exception:
-            detail = raw or str(exc)
-        raise DifyError("Dify 返回 %s：%s" % (exc.code, detail)) from exc
+        raise _http_error(exc) from exc
     except urllib.error.URLError as exc:
-        raise DifyError("连接 Dify 失败（%s）：%s" % (url, exc.reason)) from exc
+        raise DifyError("连接 Dify 失败（%s）：%s" % (request.full_url, exc.reason)) from exc
     except json.JSONDecodeError as exc:
         raise DifyError("Dify 响应不是合法 JSON：%s" % exc) from exc
+
+
+def stream(query: str, conversation_id: str = "", user: str = "wms-agent"):
+    """流式调用，逐条产出 Dify 的 SSE 事件（已解析成 dict）。
+
+    事件类型里我们只关心三种：
+    - `node_started`：节点开始执行，`data.title` 是节点名，用来给前端报"正在做什么"；
+    - `message`：`answer` 是增量文本（chatflow 里只由 answer 节点产出）；
+    - `message_end` / `workflow_finished`：收尾，带 conversation_id 与用量。
+
+    生成器的异常要等到迭代时才抛，所以 try 包住整个迭代过程。
+    """
+    request = _build_request(query, conversation_id, user, "streaming")
+    try:
+        with urllib.request.urlopen(request, timeout=settings.dify_timeout) as resp:
+            for raw_line in resp:
+                line = raw_line.decode("utf-8", "replace").strip()
+                if not line or not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    break
+                try:
+                    yield json.loads(data)
+                except json.JSONDecodeError:
+                    # 心跳或注释行，跳过即可，不影响后续事件
+                    continue
+    except urllib.error.HTTPError as exc:
+        raise _http_error(exc) from exc
+    except urllib.error.URLError as exc:
+        raise DifyError("连接 Dify 失败（%s）：%s" % (request.full_url, exc.reason)) from exc
