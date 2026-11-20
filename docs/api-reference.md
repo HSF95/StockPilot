@@ -331,7 +331,40 @@ POST /api/auth/login
 
 ---
 
-## 十一、系统
+## 十一、智能体
+
+供 Dify chatflow 在用户确认后调用。**不校验登录令牌**，靠可选的共享密钥收口；业务失败一律 HTTP 200 + `ok=false`，便于上游把失败原因当数据读。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/agent/execute` | 按结构化计划落库，或执行只读查询 |
+
+```json
+{
+  "dry_run": false,
+  "intent": "transfer",
+  "operator": "智能助手",
+  "plan": {
+    "intent": "transfer", "material_id": 1, "qty": 5,
+    "from_warehouse_id": 1, "to_warehouse_id": 2, "reason": "allocate"
+  },
+  "sql": ""
+}
+```
+
+`intent` 取 `inbound` / `outbound` / `transfer` / `query`。
+
+- 写操作（前三种）：`plan` 走 `services/stock` 的单据确认链路，与界面开单同一套校验与流水；`sql` 只回显不留痕执行。
+- 查询（`query`）：执行 `sql`，服务端再过一遍闸门（单条 SELECT、只读表白名单、强制 LIMIT 200），不因为上游已校验就免检。
+- `dry_run=true`：只校验参数与可用量，返回 `message` 以「演练模式 ·」开头，不写库。
+
+响应字段：`ok`、`intent`、`order_no`（写操作）、`message`、`rows`/`row_count`（查询）、`stock`（写操作回显受影响仓库结存）、`error`（失败码：`INSUFFICIENT_STOCK`、`BAD_INTENT`、`BAD_PLAN`、`SQL_REJECTED`、`SQL_ERROR`、`BACKEND_ERROR`）。
+
+鉴权开关：`backend/.env` 或环境变量设 `AGENT_TOKEN` 后，请求必须带 `X-Agent-Token` 头，否则 401；不设则不校验。
+
+---
+
+## 十二、系统
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
@@ -340,7 +373,7 @@ POST /api/auth/login
 
 ---
 
-## 十二、本地联调
+## 十三、本地联调
 
 ```powershell
 # 启动服务（backend 目录）

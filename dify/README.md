@@ -112,6 +112,8 @@ DSL 里已声明 `yangyaofei/vllm:0.2.3` 插件依赖。若你的 Dify 装的是
 
 第 2 条是设计重点：库里「螺纹钢筋」有 φ12 和 φ20 两条记录，系统此时**必须追问而不是随便挑一条**。这是这类智能体最容易出事的地方。
 
+`dry_run` 下以上十条都只展示 SQL，不校验库存；切到 `live` 后会真实校验。**当前库里螺纹钢筋 φ12 各仓结存都是 0**，所以用例 1、3、6 的移库/出库会被可用量校验拒掉——这不是缺陷，是数据为空。先跑一句「帮我入库10吨螺纹钢筋HRB400 φ12到中心材料库」，再走用例 1；或者改用有结存的材料（水泥、中砂、木模板等）。
+
 ---
 
 ## 五、演练模式与真实执行
@@ -121,9 +123,28 @@ DSL 里已声明 `yangyaofei/vllm:0.2.3` 插件依赖。若你的 Dify 装的是
 - 写操作走到「生成写入 SQL」后停在演练结果，展示完整 SQL，不动数据库；
 - 查询走到「只读闸门」后停在演练结果，展示 SELECT，不调后端。
 
-改成 `live` 后才会请求 `POST {wms_api_base}/api/agent/execute`。这个接口下一步实现，契约如下。
+改成 `live` 后才会请求 `POST {wms_api_base}/api/agent/execute`。**该接口已实现**（`backend/app/api/routers/agent.py`），下面是对得上的契约。
 
-切换方式：编排页画布右上方「变量」→「环境变量」，把 `wms_exec_mode` 的值从 `dry_run` 改成 `live`，保存后重新发布应用，新会话才生效（已开的会话仍跑旧配置）。`wms_api_base` 同理，指到真实后端地址即可，注意 Dify 服务端要能访问到那个地址。
+切换方式：编排页画布右上方「变量」→「环境变量」，把 `wms_exec_mode` 的值从 `dry_run` 改成 `live`，保存后重新发布应用，新会话才生效（已开的会话仍跑旧配置）。`wms_api_base` 同理。
+
+### 先确认 Dify 能连到后端
+
+这一步最容易卡住，且现象具有欺骗性：Dify 侧只报一句
+
+```
+Run failed: Reached maximum retries for URL http://192.168.11.9:8000/api/agent/execute
+```
+
+实测过两种情况可以区分：
+
+| 现象 | 含义 |
+| --- | --- |
+| 报错在 40 秒以上才返回，后端访问日志里**没有任何请求** | 网络不通。Dify 主机连不到这个地址，重试打满才放弃 |
+| 秒回，且后端日志里有 `POST /api/agent/execute` | 请求到了，是接口本身的问题，看返回体 |
+
+Dify 跑在 `192.1.80.109`，走的是单位 OpenVPN 网段；`192.168.11.9` 是本机局域网地址，**只有出向可达、没有回程路由**，所以写死局域网 IP 一定失败。可用的地址得满足两条：Dify 主机能路由到，且本机防火墙放行 8000 入站。同网段的 OpenVPN 地址（本机 `10.195.0.160`）可以一试；若 VPN 服务端不允许回连客户端，就得用内网穿透或把服务放到与 Dify 同网的机器上。
+
+自检方式：在 Dify 对话里问一句只读问题（如「中心材料库现在有多少水泥？」），能在回答里看到查询结果就说明链路通了，再测写操作。
 
 ### 接口契约
 
@@ -136,31 +157,62 @@ Content-Type: application/json
   "intent": "transfer",              // inbound | outbound | transfer | query
   "operator": "智能助手",
   "plan": { ... },                   // 结构化计划，写操作必带
-  "sql": "..."                       // 模型生成的语句，作审计留痕
+  "sql": "..."                       // 模型生成的语句，仅查询使用；写操作只留痕
 }
 ```
 
-查询响应：
+查询响应（`rows` 最多 200 行，语句缺 LIMIT 时后端补 `LIMIT 200`）：
 
 ```json
-{ "ok": true, "rows": [{"name": "螺纹钢筋", "qty": 12.5}], "row_count": 1, "message": "" }
+{ "ok": true, "intent": "query", "rows": [{"name": "水泥", "qty": 12.5}],
+  "row_count": 1, "sql": "select ... LIMIT 200", "message": "" }
 ```
 
-写操作响应：
+写操作响应（`stock` 回显受影响仓库的结存，便于当场核对数对不对）：
 
 ```json
-{ "ok": true, "order_no": "RK20261120001", "message": "入库单已确认，库存已增加", "rows": null }
+{ "ok": true, "intent": "transfer", "order_no": "YK20261120001",
+  "message": "移库单 YK20261120001 已确认，库存已更新", "rows": null,
+  "stock": [{"warehouse_name": "中心材料库", "material_id": 1, "qty": 5.0},
+            {"warehouse_name": "一号线现场库", "material_id": 1, "qty": 5.0}] }
 ```
 
-失败：
+失败（业务失败一律 HTTP 200 + `ok=false`，让 HTTP 节点把原因当数据读）：
 
 ```json
 { "ok": false, "message": "可用量不足：当前 3.00，需要 5.00", "error": "INSUFFICIENT_STOCK" }
 ```
 
+| error | 含义 |
+| --- | --- |
+| `INSUFFICIENT_STOCK` | 可用量不足，库存与流水均未变 |
+| `BAD_INTENT` | 意图不在四类之内 |
+| `BAD_PLAN` | 计划缺字段、材料/仓库/项目不存在、同仓移库、数量非正 |
+| `SQL_REJECTED` | 查询没过闸门（非 SELECT、多语句、带注释、表不在白名单） |
+| `SQL_ERROR` | 语句语法或字段错误，可把 message 交给模型改写重试 |
+| `BACKEND_ERROR` | 未预期异常，已回滚，详情见后端日志 |
+
+`dry_run=true` 时后端只做参数与可用量校验、回写「演练模式 · 校验通过：…」，不落任何数据；Dify 的 live 分支固定发 `false`。
+
 前端代码节点对任何结构异常都会降级为原文展示，不会因为响应格式不对而中断对话。
 
-**写操作建议由后端按 `plan` 走 `StockService`，不要直接执行 `sql`。** DSL 生成的 SQL 里，库存变动是 `UPDATE inventory SET qty = qty + ...` 加一条流水，绕过服务层就没有"可用量校验、项目已领用量回写、作废冲正"这些约束。`sql` 字段的定位是审计留痕与人工复核，不是执行依据。
+**写操作只按 `plan` 走服务层，不执行 `sql`。** 后端 `agent.py` 收到 `sql` 字段只原样返回，不解释；单据由 `services/stock` 确认链路生成。DSL 生成的 SQL 里库存变动是裸 `UPDATE`，绕过服务层就没有"可用量校验、项目已领用量回写、作废冲正"这些约束。
+
+### 鉴权开关
+
+本期约定不做鉴权，但留了一道门栓：后端设了 `WMS_AGENT_TOKEN` 环境变量后，调用方必须带 `X-Agent-Token` 头。要在 Dify 侧开启，得在 HTTP 节点加一个 Header，属于改流程的操作，等正式接鉴权时一起做。
+
+### 后端自测
+
+41 项，跑在库副本上，不碰线上库：
+
+```powershell
+cd backend
+cp wms.db smoke.db
+$env:DATABASE_URL="sqlite:///./smoke.db"; .\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8012
+.\.venv\Scripts\python.exe tests\test_agent_execute.py --base http://127.0.0.1:8012 --db smoke.db
+```
+
 
 ---
 
@@ -220,10 +272,11 @@ backend\.venv\Scripts\python.exe dify\test_sql.py
 
 | 风险 | 现状 | 建议 |
 | --- | --- | --- |
-| 无鉴权 | 任何人可触发写操作 | 下一步接系统接口时一并做 |
+| 无鉴权 | 接口默认放行，能连上就能写 | 留了 `WMS_AGENT_TOKEN` 门栓；正式上线前接账号体系 |
+| 反向可达性 | Dify 主机连不到本机局域网地址，live 直接失败 | 见第五节，需固定一个 Dify 能路由到的地址 |
 | 模型延迟 | 单轮 5~13 秒（system prompt 约 1.2K token） | 可接受；若要更快，把材料清单改为流程开头拉取后精简注入 |
 | 会话变量依赖 | 导入后若 `pending_action` 未生成，「确认」会走到无待确认提示 | 按第二节的手工新建 |
 | 提示词与库不同步 | 材料清单内嵌 | 基础资料变动后重新 `build_dsl.py` |
-| SQL 仅作留痕 | live 模式下后端若直接执行 `sql`，会绕过库存引擎 | 后端按 `plan` 走服务层 |
+| 库存为零的材料 | 螺纹钢筋 φ12 当前各仓结存均为 0，用例 1 的移库会被可用量校验拒掉 | 先跑一次入库（如「帮我入库10吨螺纹钢筋HRB400 φ12到中心材料库」）再看移库 |
 
 Qwen3 默认会先输出思考过程（`content` 里混入推理文本和 `</think>` 残片），两个 LLM 节点都已在 `extra_body` 里关闭 thinking。改模型配置时不要丢掉这一项，否则 JSON 解析会失败。

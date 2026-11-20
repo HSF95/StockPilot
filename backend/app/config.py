@@ -15,5 +15,9 @@ class Settings(BaseSettings):
     # 仅用于本地演示，正式环境必须保持 true。
     auth_enabled: bool = True
 
+    # /api/agent/execute 的共享令牌。留空表示不校验（内网联调期）；
+    # 一旦填写，调用方必须带 X-Agent-Token 头，否则 401。
+    agent_token: str = ""
+
 
 settings = Settings()
