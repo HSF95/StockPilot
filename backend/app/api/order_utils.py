@@ -1,24 +1,20 @@
-"""单据公共逻辑：明细行构造、金额计算、查询条件拼装。"""
+"""单据公共逻辑：明细行构造、查询条件拼装。
+
+明细行的规范化实现在 services/order_items.py，这里只做接口层的形状适配：
+把明细行列表转成可写入的字典，并把服务层的 ItemError 翻成统一的 ApiError。
+"""
 
 from datetime import date, datetime, time
-from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
-from ..models import Material
 from ..schemas import OrderItemIn
+from ..services.order_items import ItemError, normalize_item, q2  # noqa: F401  q2 供统计类接口复用
 from .errors import ApiError
 
 
-def q2(value) -> Decimal:
-    return Decimal(str(value)).quantize(Decimal("0.01"))
-
-
 def build_items(db: Session, rows: list[OrderItemIn]) -> list[dict]:
-    """把请求里的明细行落成可写入的字典：补齐单价、算出金额、校验材料有效性。
-
-    单价留空（0）时取材料档案的参考价，避免前端不填价就出现零金额单据。
-    """
+    """把请求里的明细行落成可写入的字典：补齐单价、算出金额、校验材料有效性。"""
     if not rows:
         raise ApiError("单据至少需要一行明细", code=40051)
 
@@ -29,26 +25,18 @@ def build_items(db: Session, rows: list[OrderItemIn]) -> list[dict]:
             raise ApiError("同一材料在一张单据中只能出现一行，请合并数量", code=40052)
         seen.add(row.material_id)
 
-        material = db.get(Material, row.material_id)
-        if material is None:
-            raise ApiError(f"材料 {row.material_id} 不存在", code=40421, status_code=404)
-        if material.status != 1:
-            raise ApiError(f"材料「{material.name} {material.spec}」已停用，不能开单", code=40053)
-
-        qty = q2(row.qty)
-        if qty <= 0:
-            raise ApiError(f"材料「{material.name}」的数量必须大于 0", code=40054)
-        price = q2(row.unit_price) if row.unit_price else q2(material.ref_price)
-
-        result.append(
-            {
-                "material_id": material.id,
-                "qty": qty,
-                "unit_price": price,
-                "amount": q2(qty * price),
-                "remark": row.remark,
-            }
-        )
+        try:
+            result.append(
+                normalize_item(
+                    db,
+                    material_id=row.material_id,
+                    qty=row.qty,
+                    unit_price=row.unit_price,
+                    remark=row.remark,
+                )
+            )
+        except ItemError as exc:
+            raise ApiError(exc.message, code=exc.code, status_code=exc.status_code) from exc
     return result
 
 

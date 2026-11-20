@@ -25,22 +25,6 @@ workflow:
     value: ''
     value_type: string
   environment_variables:
-  - description: WMS 后端地址，供 /api/agent/execute 使用
-    id: 49ba9e47-ae4f-50f5-b7e1-ba70729a2314
-    name: wms_api_base
-    selector:
-    - env
-    - wms_api_base
-    value: http://192.168.11.9:8000
-    value_type: string
-  - description: dry_run 只推演不落库；live 真实执行
-    id: 2b876e24-ebe0-5673-8743-e77698bf782b
-    name: wms_exec_mode
-    selector:
-    - env
-    - wms_exec_mode
-    value: dry_run
-    value_type: string
   - description: 写入 stock_ledger.operator 与单据 created_by 的值
     id: 74e48290-f3a2-5d0f-ae7d-94ebd80ea9cb
     name: wms_operator
@@ -291,24 +275,11 @@ workflow:
         isInIteration: false
         isInLoop: false
         sourceType: if-else
-        targetType: if-else
-      id: 1795000000150-true-1795000000160-target
+        targetType: answer
+      id: 1795000000150-true-1795000000170-target
       selected: false
       source: '1795000000150'
       sourceHandle: 'true'
-      target: '1795000000160'
-      targetHandle: target
-      type: custom
-      zIndex: 0
-    - data:
-        isInIteration: false
-        isInLoop: false
-        sourceType: if-else
-        targetType: answer
-      id: 1795000000150-false-1795000000170-target
-      selected: false
-      source: '1795000000150'
-      sourceHandle: 'false'
       target: '1795000000170'
       targetHandle: target
       type: custom
@@ -317,38 +288,12 @@ workflow:
         isInIteration: false
         isInLoop: false
         sourceType: if-else
-        targetType: http-request
-      id: 1795000000160-true-1795000000190-target
-      selected: false
-      source: '1795000000160'
-      sourceHandle: 'true'
-      target: '1795000000190'
-      targetHandle: target
-      type: custom
-      zIndex: 0
-    - data:
-        isInIteration: false
-        isInLoop: false
-        sourceType: http-request
-        targetType: code
-      id: 1795000000190-source-1795000000200-target
-      selected: false
-      source: '1795000000190'
-      sourceHandle: source
-      target: '1795000000200'
-      targetHandle: target
-      type: custom
-      zIndex: 0
-    - data:
-        isInIteration: false
-        isInLoop: false
-        sourceType: code
         targetType: answer
-      id: 1795000000200-source-1795000000210-target
+      id: 1795000000150-false-1795000000160-target
       selected: false
-      source: '1795000000200'
-      sourceHandle: source
-      target: '1795000000210'
+      source: '1795000000150'
+      sourceHandle: 'false'
+      target: '1795000000160'
       targetHandle: target
       type: custom
       zIndex: 0
@@ -356,11 +301,11 @@ workflow:
         isInIteration: false
         isInLoop: false
         sourceType: if-else
-        targetType: answer
-      id: 1795000000160-false-1795000000180-target
+        targetType: code
+      id: 1795000000050-4dcdb578-5d68-5696-a107-f281b92e442a-1795000000180-target
       selected: false
-      source: '1795000000160'
-      sourceHandle: 'false'
+      source: '1795000000050'
+      sourceHandle: 4dcdb578-5d68-5696-a107-f281b92e442a
       target: '1795000000180'
       targetHandle: target
       type: custom
@@ -368,26 +313,13 @@ workflow:
     - data:
         isInIteration: false
         isInLoop: false
-        sourceType: if-else
-        targetType: code
-      id: 1795000000050-4dcdb578-5d68-5696-a107-f281b92e442a-1795000000220-target
-      selected: false
-      source: '1795000000050'
-      sourceHandle: 4dcdb578-5d68-5696-a107-f281b92e442a
-      target: '1795000000220'
-      targetHandle: target
-      type: custom
-      zIndex: 0
-    - data:
-        isInIteration: false
-        isInLoop: false
         sourceType: code
         targetType: if-else
-      id: 1795000000220-source-1795000000230-target
+      id: 1795000000180-source-1795000000190-target
       selected: false
-      source: '1795000000220'
+      source: '1795000000180'
       sourceHandle: source
-      target: '1795000000230'
+      target: '1795000000190'
       targetHandle: target
       type: custom
       zIndex: 0
@@ -395,64 +327,12 @@ workflow:
         isInIteration: false
         isInLoop: false
         sourceType: if-else
-        targetType: if-else
-      id: 1795000000230-true-1795000000240-target
-      selected: false
-      source: '1795000000230'
-      sourceHandle: 'true'
-      target: '1795000000240'
-      targetHandle: target
-      type: custom
-      zIndex: 0
-    - data:
-        isInIteration: false
-        isInLoop: false
-        sourceType: if-else
-        targetType: answer
-      id: 1795000000230-false-1795000000250-target
-      selected: false
-      source: '1795000000230'
-      sourceHandle: 'false'
-      target: '1795000000250'
-      targetHandle: target
-      type: custom
-      zIndex: 0
-    - data:
-        isInIteration: false
-        isInLoop: false
-        sourceType: if-else
-        targetType: http-request
-      id: 1795000000240-true-1795000000270-target
-      selected: false
-      source: '1795000000240'
-      sourceHandle: 'true'
-      target: '1795000000270'
-      targetHandle: target
-      type: custom
-      zIndex: 0
-    - data:
-        isInIteration: false
-        isInLoop: false
-        sourceType: http-request
-        targetType: code
-      id: 1795000000270-source-1795000000280-target
-      selected: false
-      source: '1795000000270'
-      sourceHandle: source
-      target: '1795000000280'
-      targetHandle: target
-      type: custom
-      zIndex: 0
-    - data:
-        isInIteration: false
-        isInLoop: false
-        sourceType: code
         targetType: assigner
-      id: 1795000000280-source-1795000000290-target
+      id: 1795000000190-true-1795000000210-target
       selected: false
-      source: '1795000000280'
-      sourceHandle: source
-      target: '1795000000290'
+      source: '1795000000190'
+      sourceHandle: 'true'
+      target: '1795000000210'
       targetHandle: target
       type: custom
       zIndex: 0
@@ -461,11 +341,11 @@ workflow:
         isInLoop: false
         sourceType: assigner
         targetType: answer
-      id: 1795000000290-source-1795000000300-target
+      id: 1795000000210-source-1795000000220-target
       selected: false
-      source: '1795000000290'
+      source: '1795000000210'
       sourceHandle: source
-      target: '1795000000300'
+      target: '1795000000220'
       targetHandle: target
       type: custom
       zIndex: 0
@@ -474,11 +354,11 @@ workflow:
         isInLoop: false
         sourceType: if-else
         targetType: answer
-      id: 1795000000240-false-1795000000260-target
+      id: 1795000000190-false-1795000000200-target
       selected: false
-      source: '1795000000240'
+      source: '1795000000190'
       sourceHandle: 'false'
-      target: '1795000000260'
+      target: '1795000000200'
       targetHandle: target
       type: custom
       zIndex: 0
@@ -1342,10 +1222,15 @@ workflow:
         selected: false
         title: 输出确认单
         type: answer
-        answer: '{{#1795000000040.form_md#}}'
+        answer: |
+          {{#1795000000040.form_md#}}
+
+          ```wms
+          {"action": "confirm", "plan": {{#1795000000040.plan_json#}}}
+          ```
         variables: []
         desc: ''
-      height: 140
+      height: 220
       id: '1795000000070'
       position:
         x: 1860
@@ -1362,10 +1247,15 @@ workflow:
         selected: false
         title: 追问缺失项
         type: answer
-        answer: '{{#1795000000040.ask_text#}}'
+        answer: |
+          {{#1795000000040.ask_text#}}
+
+          ```wms
+          {"action": "ask"}
+          ```
         variables: []
         desc: ''
-      height: 140
+      height: 200
       id: '1795000000080'
       position:
         x: 1560
@@ -1408,10 +1298,15 @@ workflow:
         selected: false
         title: 取消回执
         type: answer
-        answer: '{{#1795000000040.reply_text#}}'
+        answer: |
+          {{#1795000000040.reply_text#}}
+
+          ```wms
+          {"action": "cancel"}
+          ```
         variables: []
         desc: ''
-      height: 110
+      height: 170
       id: '1795000000100'
       position:
         x: 1860
@@ -1428,10 +1323,15 @@ workflow:
         selected: false
         title: 无待确认提示
         type: answer
-        answer: '{{#1795000000040.reply_text#}}'
+        answer: |
+          {{#1795000000040.reply_text#}}
+
+          ```wms
+          {"action": "none"}
+          ```
         variables: []
         desc: ''
-      height: 110
+      height: 170
       id: '1795000000110'
       position:
         x: 1560
@@ -1448,7 +1348,7 @@ workflow:
         selected: false
         title: 能力说明
         type: answer
-        answer: |-
+        answer: |
           {{#1795000000040.reply_text#}}
 
           ---
@@ -1459,9 +1359,13 @@ workflow:
           - **查询**：`中心材料库现在还有多少螺纹钢筋`
 
           涉及写数据时，我会先出确认单，你回复「确认」才会执行。
+
+          ```wms
+          {"action": "chat"}
+          ```
         variables: []
         desc: ''
-      height: 220
+      height: 280
       id: '1795000000120'
       position:
         x: 1560
@@ -1719,53 +1623,28 @@ workflow:
       width: 242
     - data:
         selected: false
-        title: 判断执行模式
-        type: if-else
-        cases:
-        - case_id: 'true'
-          conditions:
-          - comparison_operator: is
-            id: 873f6570-d941-5eb8-8e7b-c4b2af43c523
-            value: live
-            varType: string
-            variable_selector:
-            - env
-            - wms_exec_mode
-          id: 'true'
-          logical_operator: and
-      height: 130
-      id: '1795000000160'
-      position:
-        x: 2460
-        y: 820
-      positionAbsolute:
-        x: 2460
-        y: 820
-      selected: false
-      sourcePosition: right
-      targetPosition: left
-      type: custom
-      width: 242
-    - data:
-        selected: false
         title: 查询被拦截
         type: answer
-        answer: |-
+        answer: |
           **这条查询没有通过安全校验，未执行**
 
           {{#1795000000140.reason#}}
 
           可以换个说法再问，例如把「还剩多少」换成「中心材料库的螺纹钢筋还有多少库存」。
+
+          ```wms
+          {"action": "blocked"}
+          ```
         variables: []
         desc: ''
-      height: 150
-      id: '1795000000170'
+      height: 230
+      id: '1795000000160'
       position:
         x: 2460
-        y: 1060
+        y: 960
       positionAbsolute:
         x: 2460
-        y: 1060
+        y: 960
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -1773,232 +1652,27 @@ workflow:
       width: 242
     - data:
         selected: false
-        title: 查询演练结果
+        title: 查询已下发
         type: answer
-        answer: |-
-          **演练模式｜已生成 SQL，未执行**
+        answer: |
+          **已生成查询语句，正在后台执行**
 
           ```sql
           {{#1795000000140.sql#}}
           ```
 
-          {{#1795000000140.reason#}}
-
-          > 当前环境变量 `wms_exec_mode` 为 `dry_run`。等后端 `/api/agent/execute` 就绪后改成 `live` 即可真正查询。
+          ```wms
+          {"action": "query", "sql": {{#1795000000140.sql_json#}}}
+          ```
         variables: []
         desc: ''
-      height: 240
-      id: '1795000000180'
+      height: 210
+      id: '1795000000170'
       position:
-        x: 2760
-        y: 960
-      positionAbsolute:
-        x: 2760
-        y: 960
-      selected: false
-      sourcePosition: right
-      targetPosition: left
-      type: custom
-      width: 242
-    - data:
-        selected: false
-        title: 执行查询
-        type: http-request
-        authorization:
-          config: null
-          type: no-auth
-        body:
-          data: '{"dry_run": false, "intent": "query", "operator": "{{#env.wms_operator#}}", "sql": {{#1795000000140.sql_json#}}}'
-          type: json
-        headers: 'Content-Type: application/json'
-        method: post
-        params: ''
-        retry_config:
-          max_retries: 1
-          retry_enabled: false
-          retry_interval: 500
-        ssl_verify: false
-        timeout:
-          max_connect_timeout: 0
-          max_read_timeout: 0
-          max_write_timeout: 0
-        url: '{{#env.wms_api_base#}}/api/agent/execute'
-        variables: []
-      height: 150
-      id: '1795000000190'
-      position:
-        x: 2760
+        x: 2460
         y: 700
       positionAbsolute:
-        x: 2760
-        y: 700
-      selected: false
-      sourcePosition: right
-      targetPosition: left
-      type: custom
-      width: 242
-    - data:
-        selected: false
-        title: 整理查询结果
-        type: code
-        code: |
-          # -*- coding: utf-8 -*-
-          """把后端执行结果整理成可读的 Markdown。
-
-          后端契约（下一步实现）：
-              POST /api/agent/execute
-              请求：{"dry_run": bool, "intent": str, "plan": {...}, "sql": str, "operator": str}
-              响应：{"ok": bool, "message": str, "row_count": int, "rows": [{...}],
-                     "order_no": str, "doc_url": str}
-          本节点不假设响应一定合规，任何结构异常都降级为原文展示，不抛错。
-          """
-
-          import json
-
-          MAX_PREVIEW_ROWS = 30
-          MAX_PREVIEW_COLS = 8
-
-
-          def _table(rows):
-              if not rows or not isinstance(rows, list):
-                  return ""
-              head = list(rows[0].keys())[:MAX_PREVIEW_COLS] if isinstance(rows[0], dict) else []
-              if not head:
-                  return ""
-              out = ["| " + " | ".join(head) + " |", "|" + "|".join([" --- "] * len(head)) + "|"]
-              for r in rows[:MAX_PREVIEW_ROWS]:
-                  cells = []
-                  for k in head:
-                      v = r.get(k, "")
-                      v = "" if v is None else str(v)
-                      cells.append(v.replace("|", "\\|")[:60])
-                  out.append("| " + " | ".join(cells) + " |")
-              if len(rows) > MAX_PREVIEW_ROWS:
-                  out.append("")
-                  out.append("> 共 %d 行，此处只显示前 %d 行。" % (len(rows), MAX_PREVIEW_ROWS))
-              return "\n".join(out)
-
-
-          def main(body: str, status_code: str, fallback_sql: str) -> dict:
-              raw = str(body or "").strip()
-              code = str(status_code or "")
-
-              data = None
-              try:
-                  data = json.loads(raw) if raw else None
-              except Exception:
-                  data = None
-
-              if data is None:
-                  md = ["**已提交执行，但返回内容不是预期的 JSON。**", ""]
-                  if code:
-                      md.append("- HTTP 状态：`%s`" % code)
-                  if raw:
-                      md.append("- 原始返回（截断）：")
-                      md.append("")
-                      md.append("```")
-                      md.append(raw[:800])
-                      md.append("```")
-                  else:
-                      md.append("- 返回为空，请检查后端 `%s` 是否可用。" % "/api/agent/execute")
-                  return {"md": "\n".join(md)}
-
-              ok = data.get("ok")
-              msg = data.get("message") or ""
-              rows = data.get("rows")
-              row_count = data.get("row_count")
-              order_no = data.get("order_no")
-
-              md = []
-              if ok is False:
-                  md.append("**执行未成功**")
-                  md.append("")
-                  if msg:
-                      md.append(msg)
-                  err = data.get("error") or data.get("detail")
-                  if err:
-                      md.append("")
-                      md.append("```")
-                      md.append(str(err)[:600])
-                      md.append("```")
-                  if fallback_sql:
-                      md += ["", "<details><summary>本次提交的 SQL</summary>", "", "```sql",
-                             str(fallback_sql)[:2000], "```", "", "</details>"]
-                  return {"md": "\n".join(md)}
-
-              if rows is not None:
-                  t = _table(rows)
-                  if t:
-                      md.append("**查询结果**")
-                      md.append("")
-                      md.append(t)
-                  else:
-                      md.append("**查询结果为空。**")
-                  if row_count is not None:
-                      md += ["", "> 共 %s 行。" % row_count]
-                  if msg:
-                      md += ["", msg]
-                  return {"md": "\n".join(md)}
-
-              md.append("**已执行**")
-              md.append("")
-              if msg:
-                  md.append(msg)
-              if order_no:
-                  md.append("")
-                  md.append("- 单据号：`%s`" % order_no)
-              if fallback_sql:
-                  md += ["", "<details><summary>执行依据的 SQL</summary>", "", "```sql",
-                         str(fallback_sql)[:2000], "```", "", "</details>"]
-              return {"md": "\n".join(md)}
-        code_language: python3
-        outputs:
-          md:
-            children: null
-            type: string
-        variables:
-        - value_selector:
-          - '1795000000190'
-          - body
-          value_type: string
-          variable: body
-        - value_selector:
-          - '1795000000190'
-          - status_code
-          value_type: string
-          variable: status_code
-        - value_selector:
-          - '1795000000140'
-          - sql
-          value_type: string
-          variable: fallback_sql
-      height: 110
-      id: '1795000000200'
-      position:
-        x: 3060
-        y: 700
-      positionAbsolute:
-        x: 3060
-        y: 700
-      selected: false
-      sourcePosition: right
-      targetPosition: left
-      type: custom
-      width: 242
-    - data:
-        selected: false
-        title: 查询结果
-        type: answer
-        answer: '{{#1795000000200.md#}}'
-        variables: []
-        desc: ''
-      height: 140
-      id: '1795000000210'
-      position:
-        x: 3360
-        y: 700
-      positionAbsolute:
-        x: 3360
+        x: 2460
         y: 700
       selected: false
       sourcePosition: right
@@ -2231,7 +1905,7 @@ workflow:
           value_type: string
           variable: operator
       height: 120
-      id: '1795000000220'
+      id: '1795000000180'
       position:
         x: 1560
         y: 1080
@@ -2255,46 +1929,17 @@ workflow:
             value: '1'
             varType: string
             variable_selector:
-            - '1795000000220'
+            - '1795000000180'
             - sql_ok
           id: 'true'
           logical_operator: and
       height: 130
-      id: '1795000000230'
+      id: '1795000000190'
       position:
         x: 1860
         y: 1240
       positionAbsolute:
         x: 1860
-        y: 1240
-      selected: false
-      sourcePosition: right
-      targetPosition: left
-      type: custom
-      width: 242
-    - data:
-        selected: false
-        title: 判断执行模式
-        type: if-else
-        cases:
-        - case_id: 'true'
-          conditions:
-          - comparison_operator: is
-            id: 448faa12-4db3-5672-a1d5-8cca926e4212
-            value: live
-            varType: string
-            variable_selector:
-            - env
-            - wms_exec_mode
-          id: 'true'
-          logical_operator: and
-      height: 130
-      id: '1795000000240'
-      position:
-        x: 2160
-        y: 1240
-      positionAbsolute:
-        x: 2160
         y: 1240
       selected: false
       sourcePosition: right
@@ -2305,236 +1950,26 @@ workflow:
         selected: false
         title: 计划不可执行
         type: answer
-        answer: |-
+        answer: |
           **这个操作没有生成可执行的 SQL，未执行**
 
-          {{#1795000000220.summary#}}
+          {{#1795000000180.summary#}}
 
           请补充材料、数量或仓库后重试。
-        variables: []
-        desc: ''
-      height: 150
-      id: '1795000000250'
-      position:
-        x: 2160
-        y: 1520
-      positionAbsolute:
-        x: 2160
-        y: 1520
-      selected: false
-      sourcePosition: right
-      targetPosition: left
-      type: custom
-      width: 242
-    - data:
-        selected: false
-        title: 写入演练结果
-        type: answer
-        answer: |-
-          **演练模式｜计划已确认，SQL 已生成，但没有写入数据库**
 
-          {{#1795000000220.summary#}}
-
-          ```sql
-          {{#1795000000220.sql_text#}}
+          ```wms
+          {"action": "blocked"}
           ```
-
-          > 环境变量 `wms_exec_mode` 为 `dry_run` 时只做推演。改成 `live` 后，回复「确认」会真正建单并变动库存。
         variables: []
         desc: ''
-      height: 260
-      id: '1795000000260'
+      height: 230
+      id: '1795000000200'
       position:
-        x: 2460
-        y: 1420
+        x: 2160
+        y: 1520
       positionAbsolute:
-        x: 2460
-        y: 1420
-      selected: false
-      sourcePosition: right
-      targetPosition: left
-      type: custom
-      width: 242
-    - data:
-        selected: false
-        title: 执行写入
-        type: http-request
-        authorization:
-          config: null
-          type: no-auth
-        body:
-          data: '{"dry_run": false, "intent": "{{#1795000000040.intent#}}", "operator": "{{#env.wms_operator#}}", "plan": {{#1795000000040.plan_json#}}, "sql": {{#1795000000220.sql_json#}}}'
-          type: json
-        headers: 'Content-Type: application/json'
-        method: post
-        params: ''
-        retry_config:
-          max_retries: 1
-          retry_enabled: false
-          retry_interval: 500
-        ssl_verify: false
-        timeout:
-          max_connect_timeout: 0
-          max_read_timeout: 0
-          max_write_timeout: 0
-        url: '{{#env.wms_api_base#}}/api/agent/execute'
-        variables: []
-      height: 160
-      id: '1795000000270'
-      position:
-        x: 2460
-        y: 1180
-      positionAbsolute:
-        x: 2460
-        y: 1180
-      selected: false
-      sourcePosition: right
-      targetPosition: left
-      type: custom
-      width: 242
-    - data:
-        selected: false
-        title: 整理执行结果
-        type: code
-        code: |
-          # -*- coding: utf-8 -*-
-          """把后端执行结果整理成可读的 Markdown。
-
-          后端契约（下一步实现）：
-              POST /api/agent/execute
-              请求：{"dry_run": bool, "intent": str, "plan": {...}, "sql": str, "operator": str}
-              响应：{"ok": bool, "message": str, "row_count": int, "rows": [{...}],
-                     "order_no": str, "doc_url": str}
-          本节点不假设响应一定合规，任何结构异常都降级为原文展示，不抛错。
-          """
-
-          import json
-
-          MAX_PREVIEW_ROWS = 30
-          MAX_PREVIEW_COLS = 8
-
-
-          def _table(rows):
-              if not rows or not isinstance(rows, list):
-                  return ""
-              head = list(rows[0].keys())[:MAX_PREVIEW_COLS] if isinstance(rows[0], dict) else []
-              if not head:
-                  return ""
-              out = ["| " + " | ".join(head) + " |", "|" + "|".join([" --- "] * len(head)) + "|"]
-              for r in rows[:MAX_PREVIEW_ROWS]:
-                  cells = []
-                  for k in head:
-                      v = r.get(k, "")
-                      v = "" if v is None else str(v)
-                      cells.append(v.replace("|", "\\|")[:60])
-                  out.append("| " + " | ".join(cells) + " |")
-              if len(rows) > MAX_PREVIEW_ROWS:
-                  out.append("")
-                  out.append("> 共 %d 行，此处只显示前 %d 行。" % (len(rows), MAX_PREVIEW_ROWS))
-              return "\n".join(out)
-
-
-          def main(body: str, status_code: str, fallback_sql: str) -> dict:
-              raw = str(body or "").strip()
-              code = str(status_code or "")
-
-              data = None
-              try:
-                  data = json.loads(raw) if raw else None
-              except Exception:
-                  data = None
-
-              if data is None:
-                  md = ["**已提交执行，但返回内容不是预期的 JSON。**", ""]
-                  if code:
-                      md.append("- HTTP 状态：`%s`" % code)
-                  if raw:
-                      md.append("- 原始返回（截断）：")
-                      md.append("")
-                      md.append("```")
-                      md.append(raw[:800])
-                      md.append("```")
-                  else:
-                      md.append("- 返回为空，请检查后端 `%s` 是否可用。" % "/api/agent/execute")
-                  return {"md": "\n".join(md)}
-
-              ok = data.get("ok")
-              msg = data.get("message") or ""
-              rows = data.get("rows")
-              row_count = data.get("row_count")
-              order_no = data.get("order_no")
-
-              md = []
-              if ok is False:
-                  md.append("**执行未成功**")
-                  md.append("")
-                  if msg:
-                      md.append(msg)
-                  err = data.get("error") or data.get("detail")
-                  if err:
-                      md.append("")
-                      md.append("```")
-                      md.append(str(err)[:600])
-                      md.append("```")
-                  if fallback_sql:
-                      md += ["", "<details><summary>本次提交的 SQL</summary>", "", "```sql",
-                             str(fallback_sql)[:2000], "```", "", "</details>"]
-                  return {"md": "\n".join(md)}
-
-              if rows is not None:
-                  t = _table(rows)
-                  if t:
-                      md.append("**查询结果**")
-                      md.append("")
-                      md.append(t)
-                  else:
-                      md.append("**查询结果为空。**")
-                  if row_count is not None:
-                      md += ["", "> 共 %s 行。" % row_count]
-                  if msg:
-                      md += ["", msg]
-                  return {"md": "\n".join(md)}
-
-              md.append("**已执行**")
-              md.append("")
-              if msg:
-                  md.append(msg)
-              if order_no:
-                  md.append("")
-                  md.append("- 单据号：`%s`" % order_no)
-              if fallback_sql:
-                  md += ["", "<details><summary>执行依据的 SQL</summary>", "", "```sql",
-                         str(fallback_sql)[:2000], "```", "", "</details>"]
-              return {"md": "\n".join(md)}
-        code_language: python3
-        outputs:
-          md:
-            children: null
-            type: string
-        variables:
-        - value_selector:
-          - '1795000000270'
-          - body
-          value_type: string
-          variable: body
-        - value_selector:
-          - '1795000000270'
-          - status_code
-          value_type: string
-          variable: status_code
-        - value_selector:
-          - '1795000000220'
-          - sql_text
-          value_type: string
-          variable: fallback_sql
-      height: 110
-      id: '1795000000280'
-      position:
-        x: 2760
-        y: 1180
-      positionAbsolute:
-        x: 2760
-        y: 1180
+        x: 2160
+        y: 1520
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -2554,12 +1989,12 @@ workflow:
           value: ''
         desc: ''
       height: 98
-      id: '1795000000290'
+      id: '1795000000210'
       position:
-        x: 3060
+        x: 2160
         y: 1180
       positionAbsolute:
-        x: 3060
+        x: 2160
         y: 1180
       selected: false
       sourcePosition: right
@@ -2568,18 +2003,31 @@ workflow:
       width: 242
     - data:
         selected: false
-        title: 写入结果
+        title: 计划已确认
         type: answer
-        answer: '{{#1795000000280.md#}}'
+        answer: |
+          **已确认，正在后台执行**
+
+          {{#1795000000180.summary#}}
+
+          ```sql
+          {{#1795000000180.sql_text#}}
+          ```
+
+          > SQL 仅作留痕，实际由系统按计划调用库存服务执行。
+
+          ```wms
+          {"action": "execute", "plan": {{#1795000000040.plan_json#}}, "sql": {{#1795000000180.sql_json#}}}
+          ```
         variables: []
         desc: ''
-      height: 140
-      id: '1795000000300'
+      height: 300
+      id: '1795000000220'
       position:
-        x: 3360
+        x: 2460
         y: 1180
       positionAbsolute:
-        x: 3360
+        x: 2460
         y: 1180
       selected: false
       sourcePosition: right

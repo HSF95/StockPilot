@@ -58,7 +58,6 @@ def main():
     parse = fns["落库要素校验"]
     wsql = fns["生成写入 SQL"]
     guard = fns["只读闸门"]
-    fmt = fns["整理执行结果"]
 
     print("\n== 统一输入 ==")
     r = pre("把５吨螺纹钢筋从＂中心材料库＂移到一号线现场库", "")
@@ -218,17 +217,6 @@ def main():
     check("CTE 不被误判为未知表", g7["sql_ok"] == "1", g7["reason"])
     g8 = guard("SELECT name FROM material WHERE name LIKE '%钢筋%' -- 注释")
     check("行内注释被去掉", "--" not in g8["sql"], g8["sql"])
-
-    print("\n== 结果整理 ==")
-    f1 = fmt(json.dumps({"ok": True, "rows": [{"name": "螺纹钢筋", "qty": 12.5}], "row_count": 1}),
-             "200", "")
-    check("正常结果渲染成表格", "| name | qty |" in f1["md"] and "螺纹钢筋" in f1["md"], f1["md"][:80])
-    f2 = fmt(json.dumps({"ok": False, "message": "可用量不足"}), "200", "SELECT 1")
-    check("失败结果展示原因", "执行未成功" in f2["md"] and "可用量不足" in f2["md"])
-    f3 = fmt("<html>502</html>", "502", "SELECT 1")
-    check("非 JSON 返回降级展示", "不是预期的 JSON" in f3["md"] and "502" in f3["md"])
-    f4 = fmt(json.dumps({"ok": True, "rows": [], "row_count": 0}), "200", "")
-    check("空结果给出明确提示", "为空" in f4["md"], f4["md"][:40])
 
     print("\n%s" % ("=" * 50))
     print("通过 %d 项，失败 %d 项" % (passed, len(failed)))

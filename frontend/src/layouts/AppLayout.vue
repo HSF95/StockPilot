@@ -9,6 +9,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import NavIcon from '../components/NavIcon'
+import AgentChat from '../components/AgentChat.vue'
 import { useAuthStore } from '../stores/auth'
 import { useMetaStore } from '../stores/meta'
 
@@ -50,6 +51,9 @@ const currentTitle = computed(() => (route.meta.title as string) || '')
 /** 折叠状态只影响观感，刷新后回到展开，不做持久化。 */
 const collapsed = ref(false)
 
+/** 仓库助手：标题栏入口，任何页面都能唤起，抽屉里保留会话上下文。 */
+const chatOpen = ref(false)
+
 onMounted(() => {
   // 字典与下拉数据全站共用，进来先拉一次；失败不阻塞页面渲染
   meta.load().catch(() => {})
@@ -89,6 +93,15 @@ function onCommand(command: string) {
 
       <div class="header-right">
         <span class="header-page">{{ currentTitle }}</span>
+        <button class="agent-entry" :class="{ 'is-open': chatOpen }" title="仓库助手" @click="chatOpen = true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="4" y="7.5" width="16" height="12" rx="3.5" />
+            <path d="M12 3.5v4" />
+            <circle cx="9" cy="13" r="1.3" fill="currentColor" stroke="none" />
+            <circle cx="15" cy="13" r="1.3" fill="currentColor" stroke="none" />
+            <path d="M9.5 16.5h5" />
+          </svg>
+        </button>
         <el-dropdown trigger="click" @command="onCommand">
           <span class="user">
             <span class="avatar">{{ auth.displayName.slice(0, 1) }}</span>
@@ -141,6 +154,17 @@ function onCommand(command: string) {
         </router-view>
       </main>
     </div>
+
+    <el-drawer
+      v-model="chatOpen"
+      class="agent-drawer"
+      :with-header="false"
+      direction="rtl"
+      size="390px"
+      append-to-body
+    >
+      <AgentChat @close="chatOpen = false" />
+    </el-drawer>
   </div>
 </template>
 
@@ -209,6 +233,28 @@ function onCommand(command: string) {
   display: flex;
   align-items: center;
   gap: 16px;
+}
+
+.agent-entry {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 0.5px solid var(--ct-split);
+  background: #fff;
+  color: var(--ct-text-3);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.agent-entry:hover,
+.agent-entry.is-open {
+  color: var(--ct-primary);
+  border-color: var(--ct-primary-disabled);
+  background: var(--ct-primary-light);
 }
 
 .header-page {
@@ -318,5 +364,18 @@ function onCommand(command: string) {
   min-width: 0;
   overflow: auto;
   padding: 16px;
+}
+</style>
+
+<style>
+/* 抽屉挂载在 body 下，scoped 样式命中不到，这里用全局类收口手机比例的观感 */
+.agent-drawer {
+  max-width: 92vw;
+  border-left: 0.5px solid var(--ct-split);
+}
+
+.agent-drawer .el-drawer__body {
+  padding: 0;
+  overflow: hidden;
 }
 </style>

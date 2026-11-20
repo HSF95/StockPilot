@@ -140,3 +140,9 @@ export interface PageResult<T = any> {
   page: number
   page_size: number
 }
+
+/** 智能体对话：后端拉取 Dify 输出，写操作由后端按计划建单。 */
+export const agentApi = {
+  chat: (data: { message: string; conversation_id?: string }) =>
+    http.post<any, any>('/agent/chat', data, { timeout: 90000 } as any),
+}

@@ -19,5 +19,14 @@ class Settings(BaseSettings):
     # 一旦填写，调用方必须带 X-Agent-Token 头，否则 401。
     agent_token: str = ""
 
+    # 智能体写库存时的操作人展示名，落到单据 created_by 与流水 operator
+    agent_operator: str = "智能助手"
+
+    # Dify chatflow（拉取模式）。密钥只放 .env，不进仓库。
+    dify_base_url: str = "http://192.1.80.109:33100"
+    dify_api_key: str = ""
+    dify_user: str = "wms-agent"
+    dify_timeout: int = 120
+
 
 settings = Settings()

@@ -204,6 +204,15 @@ def answer_node(title, x, y, text, h=103):
     return add_node("answer", title, x, y, h=h, answer=text, variables=[], desc="")
 
 
+def envelope(action, extra=""):
+    """机器可读信封：附在给人看的回复末尾。
+
+    后端（/api/agent/chat）用 ```wms 这个语言标记定位并解析，取最后一块即可。
+    选 fenced block 而不是 HTML 注释，是因为 Dify 的 markdown 渲染可能吃掉注释。
+    """
+    return '\n\n```wms\n{"action": "%s"%s}\n```\n' % (action, extra)
+
+
 def assigner_node(title, x, y, conv_name, value_selector=None):
     item = {"variable_selector": ["conversation", conv_name]}
     if value_selector is None:
@@ -230,22 +239,6 @@ def cond(cid, selector, op, value, var_type="string"):
 def case(case_id, conditions, logical="and"):
     return {"case_id": case_id, "conditions": conditions, "id": case_id,
             "logical_operator": logical}
-
-
-def http_node(title, x, y, url, body_json, h=138):
-    return add_node(
-        "http-request", title, x, y, h=h,
-        authorization={"config": None, "type": "no-auth"},
-        body={"data": body_json, "type": "json"},
-        headers="Content-Type: application/json",
-        method="post",
-        params="",
-        retry_config={"max_retries": 1, "retry_enabled": False, "retry_interval": 500},
-        ssl_verify=False,
-        timeout={"max_connect_timeout": 0, "max_read_timeout": 0, "max_write_timeout": 0},
-        url=url,
-        variables=[],
-    )
 
 
 # ----------------------------------------------------------------- 提示词
@@ -364,7 +357,6 @@ def build():
     code_parse = read_node("parse_router.py").replace("__CATALOG__", code_catalog)
     code_wsql = read_node("build_write_sql.py")
     code_guard = read_node("guard_query.py")
-    code_fmt = read_node("fmt_live.py")
 
     # ---------- 主链
     start = add_node("start", "开始", 60, 340, h=90, variables=[])
@@ -389,17 +381,22 @@ def build():
 
     # ---------- 分支：生成确认单
     save = assigner_node("记录待确认计划", 1560, 60, "pending_action", [parse, "plan_json"])
-    ans_form = answer_node("输出确认单", 1860, 60, "{{#%s.form_md#}}" % parse, h=140)
+    ans_form = answer_node("输出确认单", 1860, 60,
+                           "{{#%s.form_md#}}" % parse + envelope("confirm", ', "plan": {{#%s.plan_json#}}' % parse),
+                           h=220)
 
     # ---------- 分支：追问
-    ans_ask = answer_node("追问缺失项", 1560, 220, "{{#%s.ask_text#}}" % parse, h=140)
+    ans_ask = answer_node("追问缺失项", 1560, 220,
+                          "{{#%s.ask_text#}}" % parse + envelope("ask"), h=200)
 
     # ---------- 分支：取消
     clear_cancel = assigner_node("清空待确认", 1560, 380, "pending_action", None)
-    ans_cancel = answer_node("取消回执", 1860, 380, "{{#%s.reply_text#}}" % parse, h=110)
+    ans_cancel = answer_node("取消回执", 1860, 380,
+                             "{{#%s.reply_text#}}" % parse + envelope("cancel"), h=170)
 
     # ---------- 分支：无待确认
-    ans_none = answer_node("无待确认提示", 1560, 520, "{{#%s.reply_text#}}" % parse, h=110)
+    ans_none = answer_node("无待确认提示", 1560, 520,
+                           "{{#%s.reply_text#}}" % parse + envelope("none"), h=170)
 
     # ---------- 分支：闲聊
     ans_chat = answer_node("能力说明", 1560, 660, """{{#%s.reply_text#}}
@@ -411,7 +408,7 @@ def build():
 - **移库**：`把 2 吨螺纹钢筋 HRB400 φ20 从中心材料库移到周转材料库`
 - **查询**：`中心材料库现在还有多少螺纹钢筋`
 
-涉及写数据时，我会先出确认单，你回复「确认」才会执行。""" % parse, h=220)
+涉及写数据时，我会先出确认单，你回复「确认」才会执行。""" % parse + envelope("chat"), h=280)
 
     # ---------- 分支：查询
     sqlgen = llm_node("生成查询 SQL", 1560, 820, [
@@ -424,31 +421,16 @@ def build():
     q_ok = ifelse_node("查询是否可用", 2160, 820, [
         case("true", [cond(uid("qo1"), [guard, "sql_ok"], "is", "1")]),
     ], h=130)
-    q_if = ifelse_node("判断执行模式", 2460, 820, [
-        case("true", [cond(uid("q1"), ["env", "wms_exec_mode"], "is", "live")]),
-    ], h=130)
-    ans_q_block = answer_node("查询被拦截", 2460, 1060, """**这条查询没有通过安全校验，未执行**
+    ans_q_block = answer_node("查询被拦截", 2460, 960, """**这条查询没有通过安全校验，未执行**
 
 {{#%s.reason#}}
 
-可以换个说法再问，例如把「还剩多少」换成「中心材料库的螺纹钢筋还有多少库存」。""" % guard, h=150)
-    ans_q_dry = answer_node("查询演练结果", 2760, 960, """**演练模式｜已生成 SQL，未执行**
+可以换个说法再问，例如把「还剩多少」换成「中心材料库的螺纹钢筋还有多少库存」。""" % guard + envelope("blocked"), h=230)
+    ans_q_ok = answer_node("查询已下发", 2460, 700, """**已生成查询语句，正在后台执行**
 
 ```sql
 {{#%s.sql#}}
-```
-
-{{#%s.reason#}}
-
-> 当前环境变量 `wms_exec_mode` 为 `dry_run`。等后端 `/api/agent/execute` 就绪后改成 `live` 即可真正查询。""" % (guard, guard), h=240)
-    http_q = http_node("执行查询", 2760, 700,
-                       "{{#env.wms_api_base#}}/api/agent/execute",
-                       '{"dry_run": false, "intent": "query", "operator": "{{#env.wms_operator#}}", "sql": {{#%s.sql_json#}}}' % guard,
-                       h=150)
-    fmt_q = code_node("整理查询结果", 3060, 700, code_fmt,
-                      [("body", [http_q, "body"]), ("status_code", [http_q, "status_code"]), ("fallback_sql", [guard, "sql"])],
-                      ["md"], h=110)
-    ans_q_live = answer_node("查询结果", 3360, 700, "{{#%s.md#}}" % fmt_q, h=140)
+```""" % guard + envelope("query", ', "sql": {{#%s.sql_json#}}' % guard), h=210)
 
     # ---------- 分支：确认执行写操作
     wsql = code_node("生成写入 SQL", 1560, 1080, code_wsql,
@@ -457,33 +439,23 @@ def build():
     w_ok = ifelse_node("计划是否可执行", 1860, 1240, [
         case("true", [cond(uid("wo1"), [wsql, "sql_ok"], "is", "1")]),
     ], h=130)
-    w_if = ifelse_node("判断执行模式", 2160, 1240, [
-        case("true", [cond(uid("w1"), ["env", "wms_exec_mode"], "is", "live")]),
-    ], h=130)
     ans_w_block = answer_node("计划不可执行", 2160, 1520, """**这个操作没有生成可执行的 SQL，未执行**
 
 {{#%s.summary#}}
 
-请补充材料、数量或仓库后重试。""" % wsql, h=150)
-    ans_w_dry = answer_node("写入演练结果", 2460, 1420, """**演练模式｜计划已确认，SQL 已生成，但没有写入数据库**
+请补充材料、数量或仓库后重试。""" % wsql + envelope("blocked"), h=230)
+    clear_done = assigner_node("执行后清空待确认", 2160, 1180, "pending_action", None)
+    ans_w_exec = answer_node("计划已确认", 2460, 1180, """**已确认，正在后台执行**
 
-%s
+{{#%s.summary#}}
 
 ```sql
 {{#%s.sql_text#}}
 ```
 
-> 环境变量 `wms_exec_mode` 为 `dry_run` 时只做推演。改成 `live` 后，回复「确认」会真正建单并变动库存。""" % ("{{#%s.summary#}}" % wsql, wsql), h=260)
-    http_w = http_node("执行写入", 2460, 1180,
-                       "{{#env.wms_api_base#}}/api/agent/execute",
-                       '{"dry_run": false, "intent": "{{#%s.intent#}}", "operator": "{{#env.wms_operator#}}", "plan": {{#%s.plan_json#}}, "sql": {{#%s.sql_json#}}}'
-                       % (parse, parse, wsql),
-                       h=160)
-    fmt_w = code_node("整理执行结果", 2760, 1180, code_fmt,
-                      [("body", [http_w, "body"]), ("status_code", [http_w, "status_code"]), ("fallback_sql", [wsql, "sql_text"])],
-                      ["md"], h=110)
-    clear_done = assigner_node("执行后清空待确认", 3060, 1180, "pending_action", None)
-    ans_w_live = answer_node("写入结果", 3360, 1180, "{{#%s.md#}}" % fmt_w, h=140)
+> SQL 仅作留痕，实际由系统按计划调用库存服务执行。""" % (wsql, wsql)
+                            + envelope("execute", ', "plan": {{#%s.plan_json#}}, "sql": {{#%s.sql_json#}}' % (parse, wsql)),
+                            h=300)
 
     # ---------- 连线
     add_edge(start, "start", pre, "code")
@@ -508,21 +480,13 @@ def build():
     add_edge(br, "if-else", sqlgen, "llm", h_query)
     add_edge(sqlgen, "llm", guard, "code")
     add_edge(guard, "code", q_ok, "if-else")
-    add_edge(q_ok, "if-else", q_if, "if-else", "true")
+    add_edge(q_ok, "if-else", ans_q_ok, "answer", "true")
     add_edge(q_ok, "if-else", ans_q_block, "answer", "false")
-    add_edge(q_if, "if-else", http_q, "http-request", "true")
-    add_edge(http_q, "http-request", fmt_q, "code")
-    add_edge(fmt_q, "code", ans_q_live, "answer")
-    add_edge(q_if, "if-else", ans_q_dry, "answer", "false")
     add_edge(br, "if-else", wsql, "code", h_confirm)
     add_edge(wsql, "code", w_ok, "if-else")
-    add_edge(w_ok, "if-else", w_if, "if-else", "true")
+    add_edge(w_ok, "if-else", clear_done, "assigner", "true")
+    add_edge(clear_done, "assigner", ans_w_exec, "answer")
     add_edge(w_ok, "if-else", ans_w_block, "answer", "false")
-    add_edge(w_if, "if-else", http_w, "http-request", "true")
-    add_edge(http_w, "http-request", fmt_w, "code")
-    add_edge(fmt_w, "code", clear_done, "assigner")
-    add_edge(clear_done, "assigner", ans_w_live, "answer")
-    add_edge(w_if, "if-else", ans_w_dry, "answer", "false")
 
     doc = {
         "app": {
@@ -551,22 +515,6 @@ def build():
                 "value_type": "string",
             }],
             "environment_variables": [
-                {
-                    "description": "WMS 后端地址，供 /api/agent/execute 使用",
-                    "id": uid("env-base"),
-                    "name": "wms_api_base",
-                    "selector": ["env", "wms_api_base"],
-                    "value": "http://192.168.11.9:8000",
-                    "value_type": "string",
-                },
-                {
-                    "description": "dry_run 只推演不落库；live 真实执行",
-                    "id": uid("env-mode"),
-                    "name": "wms_exec_mode",
-                    "selector": ["env", "wms_exec_mode"],
-                    "value": "dry_run",
-                    "value_type": "string",
-                },
                 {
                     "description": "写入 stock_ledger.operator 与单据 created_by 的值",
                     "id": uid("env-op"),

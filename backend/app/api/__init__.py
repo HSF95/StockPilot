@@ -6,11 +6,12 @@
 
 from fastapi import APIRouter
 
-from .routers import agent, auth, config, dashboard, inbound, inventory, material, outbound, project, stats, stocktake, transfer, warehouse
+from .routers import agent, agent_chat, auth, config, dashboard, inbound, inventory, material, outbound, project, stats, stocktake, transfer, warehouse
 
 api_router = APIRouter()
 
 api_router.include_router(agent.router)
+api_router.include_router(agent_chat.router)
 api_router.include_router(auth.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(inbound.router)
