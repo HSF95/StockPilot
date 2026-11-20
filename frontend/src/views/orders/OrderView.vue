@@ -12,6 +12,8 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { inboundApi, materialApi, outboundApi, transferApi, type MaterialOption } from '../../api'
 import { useMetaStore } from '../../stores/meta'
 import { dt, money, orderStatus, qty } from '../../utils/format'
+import { detectFileKind, parseInboundFile, type CandidateRow, type FileKind, type ParseResult } from '../../utils/parseInboundFile'
+import { matchMaterial, type MatchSuggestion } from '../../utils/matchMaterial'
 
 type Kind = 'inbound' | 'outbound' | 'transfer'
 
@@ -363,6 +365,121 @@ async function submit(confirm: boolean) {
   }
 }
 
+// ---------------------------------------------------------------- 图表采集填充（仅入库）
+
+interface PreviewRow extends FormRow {
+  key: number
+  rawName: string
+  rawCode: string
+  score: number
+  reason: MatchSuggestion['reason']
+}
+
+const capture = reactive({
+  visible: false,
+  parsing: false,
+  fileName: '',
+  fileKind: '' as FileKind | '',
+  result: null as ParseResult | null,
+  rows: [] as PreviewRow[],
+})
+
+const captureFileRef = ref<HTMLInputElement | null>(null)
+let previewKeySeq = 0
+
+function openCapture() {
+  capture.visible = true
+  capture.parsing = false
+  capture.fileName = ''
+  capture.fileKind = ''
+  capture.result = null
+  capture.rows = []
+  if (captureFileRef.value) captureFileRef.value.value = ''
+}
+
+async function onCaptureFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  const kind = detectFileKind(file)
+  if (!kind) {
+    ElMessage.warning('仅支持 Excel（.xlsx/.xls/.csv）、PDF（.pdf）或图片（.png/.jpg/.jpeg）')
+    return
+  }
+  capture.parsing = true
+  capture.fileName = file.name
+  capture.fileKind = kind
+  capture.result = null
+  capture.rows = []
+  try {
+    const result = await parseInboundFile(file, kind)
+    capture.result = result
+    // 逐行做材料匹配，单价留空时带出参考价。
+    capture.rows = result.rows.map((r: CandidateRow) => {
+      const suggestion = matchMaterial(r, materialOptions.value)
+      const material = suggestion.material
+      return {
+        key: ++previewKeySeq,
+        rawName: r.material_name || r.code || '(未识别名称)',
+        rawCode: r.code,
+        material_id: material ? Number(material.value) : null,
+        qty: r.qty ?? 1,
+        unit_price: r.unit_price ?? material?.ref_price ?? 0,
+        remark: (r.spec ? `规格:${r.spec} ` : '') + (r.remark || ''),
+        score: suggestion.score,
+        reason: suggestion.reason,
+      } as PreviewRow
+    })
+    if (capture.rows.length === 0) {
+      ElMessage.warning('文件已读取，但没识别出明细行。请查看下方文本，手动核对录入。')
+    } else {
+      const matched = capture.rows.filter((r) => r.material_id).length
+      ElMessage.success(`识别完成：${capture.rows.length} 行，匹配到材料 ${matched} 行`)
+    }
+  } catch (err: any) {
+    ElMessage.error(`解析失败：${err?.message || err}`)
+  } finally {
+    capture.parsing = false
+  }
+}
+
+/** 预览行里用户手动改选材料后，更新匹配提示与参考价。 */
+function onPreviewMaterialChange(row: PreviewRow) {
+  const material = row.material_id ? materialMap.value.get(row.material_id) : null
+  if (material) {
+    row.reason = '名称包含'
+    row.score = 1
+    if (!row.unit_price) row.unit_price = material.ref_price
+  }
+}
+
+function confirmCapture() {
+  const valid = capture.rows.filter((r) => r.material_id && Number(r.qty) > 0)
+  if (valid.length === 0) {
+    ElMessage.warning('预览表里还没有可填入的明细行，请先选择材料并填写数量')
+    return
+  }
+  // 合并同一材料的重复行，数量相加，避免触发"同材料只能一行"的校验。
+  const merged = new Map<number, FormRow>()
+  for (const r of valid) {
+    const id = Number(r.material_id)
+    const exist = merged.get(id)
+    if (exist) {
+      exist.qty = Number(exist.qty) + Number(r.qty)
+    } else {
+      merged.set(id, {
+        material_id: id,
+        qty: Number(r.qty),
+        unit_price: Number(r.unit_price) || 0,
+        remark: r.remark || '',
+      })
+    }
+  }
+  form.items = Array.from(merged.values())
+  capture.visible = false
+  ElMessage.success(`已将 ${merged.size} 种材料填入明细，请核对后保存`)
+}
+
 // ---------------------------------------------------------------- 详情
 
 const detailVisible = ref(false)
@@ -649,6 +766,9 @@ onActivated(() => {
           {{ kind === 'inbound' ? '单价留空按材料参考价' : '可用量不足时整单会被拒绝' }}
         </span>
         <span class="filter-grow" />
+        <el-button v-if="kind === 'inbound'" size="small" type="primary" plain @click="openCapture">
+          图表采集填充
+        </el-button>
         <el-button size="small" @click="addRow">加一行</el-button>
       </div>
 
@@ -734,6 +854,123 @@ onActivated(() => {
         <el-button @click="dialog.visible = false">取消</el-button>
         <el-button :loading="dialog.submitting" @click="submit(false)">保存草稿</el-button>
         <el-button type="primary" :loading="dialog.submitting" @click="submit(true)">保存并确认</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 图表采集填充：上传文件 → 解析 → 预览确认 → 填入明细 -->
+    <el-dialog
+      v-model="capture.visible"
+      title="图表采集填充"
+      width="960px"
+      top="8vh"
+      :close-on-click-modal="false"
+      destroy-on-close
+    >
+      <div class="capture-upload">
+        <input
+          ref="captureFileRef"
+          type="file"
+          accept=".xlsx,.xls,.csv,.pdf,.png,.jpg,.jpeg,.bmp,.webp"
+          class="capture-file-input"
+          @change="onCaptureFile"
+        />
+        <el-button :loading="capture.parsing" @click="captureFileRef?.click()">
+          {{ capture.fileName ? '重新选择文件' : '选择文件' }}
+        </el-button>
+        <span class="capture-hint">
+          支持 Excel / PDF / 图片（图片识别需几秒，首次加载 OCR 稍慢）
+        </span>
+      </div>
+
+      <div v-if="capture.parsing" class="capture-status" v-loading="true">
+        正在解析「{{ capture.fileName }}」，图片识别通常需要 3~10 秒…
+      </div>
+
+      <template v-if="capture.result && !capture.parsing">
+        <div class="capture-summary">
+          文件「{{ capture.fileName }}」识别出 <b>{{ capture.rows.length }}</b> 行。
+          请核对材料与数量，未匹配的材料请手动选择；确认后填入下方入库明细。
+        </div>
+
+        <el-alert
+          v-for="(w, i) in capture.result.warnings"
+          :key="i"
+          :title="w"
+          type="warning"
+          :closable="false"
+          show-icon
+          class="capture-warning"
+        />
+
+        <el-table :data="capture.rows" size="small" class="dialog-table" :max-height="320">
+          <el-table-column label="识别内容" min-width="170">
+            <template #default="{ row }">
+              <span>{{ row.rawName }}</span>
+              <span v-if="row.rawCode" class="capture-code">{{ row.rawCode }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="匹配材料" min-width="230">
+            <template #default="{ row }">
+              <el-select
+                v-model="row.material_id"
+                placeholder="请选择材料"
+                filterable
+                clearable
+                size="small"
+                @change="onPreviewMaterialChange(row)"
+              >
+                <el-option
+                  v-for="m in materialOptions"
+                  :key="m.value"
+                  :label="`${m.name} ${m.spec}`.trim()"
+                  :value="m.value as number"
+                />
+              </el-select>
+              <div v-if="row.material_id" class="capture-match" :class="{ 'capture-match--low': row.score < 0.7 }">
+                {{ row.reason }} · 置信 {{ Math.round(row.score * 100) }}%
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column label="数量" width="150">
+            <template #default="{ row }">
+              <el-input-number v-model="row.qty" :min="0" :precision="2" :step="1" controls-position="right" size="small" />
+            </template>
+          </el-table-column>
+          <el-table-column label="单价" width="150">
+            <template #default="{ row }">
+              <el-input-number v-model="row.unit_price" :min="0" :precision="2" :step="1" controls-position="right" size="small" />
+            </template>
+          </el-table-column>
+          <el-table-column label="备注/规格" min-width="150">
+            <template #default="{ row }">
+              <el-input v-model="row.remark" size="small" placeholder="可不填" />
+            </template>
+          </el-table-column>
+          <el-table-column width="52" align="center">
+            <template #default="{ $index }">
+              <el-button link type="danger" size="small" @click="capture.rows.splice($index, 1)">删</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+
+        <div class="capture-raw">
+          <el-collapse>
+            <el-collapse-item title="查看文件提取的原始文本">
+              <pre class="capture-raw-text">{{ capture.result.plainText || '（无文本）' }}</pre>
+            </el-collapse-item>
+          </el-collapse>
+        </div>
+      </template>
+
+      <template #footer>
+        <el-button @click="capture.visible = false">取消</el-button>
+        <el-button
+          v-if="capture.result && !capture.parsing"
+          type="primary"
+          @click="confirmCapture"
+        >
+          确认填入明细
+        </el-button>
       </template>
     </el-dialog>
 
@@ -913,5 +1150,72 @@ onActivated(() => {
   margin-top: 16px;
   padding-top: 16px;
   border-top: 0.5px solid var(--ct-split);
+}
+
+/* ---- 图表采集填充 ---- */
+.capture-upload {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.capture-file-input {
+  display: none;
+}
+
+.capture-hint {
+  font-size: 12px;
+  color: var(--ct-text-4);
+}
+
+.capture-status {
+  min-height: 60px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--ct-text-3);
+}
+
+.capture-summary {
+  margin: 14px 0 8px;
+  font-size: 13px;
+  color: var(--ct-text-2);
+}
+
+.capture-warning {
+  margin-bottom: 8px;
+}
+
+.capture-code {
+  display: block;
+  font-size: 11px;
+  color: var(--ct-text-4);
+}
+
+.capture-match {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--ct-success, #2e7d32);
+}
+
+.capture-match--low {
+  color: #e6a23c;
+}
+
+.capture-raw {
+  margin-top: 12px;
+}
+
+.capture-raw-text {
+  max-height: 180px;
+  overflow: auto;
+  margin: 0;
+  padding: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ct-text-3);
+  background: var(--ct-bg-2, rgba(0, 0, 0, 0.03));
+  border-radius: 4px;
+  white-space: pre-wrap;
+  word-break: break-all;
 }
 </style>
