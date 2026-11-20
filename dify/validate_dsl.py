@@ -221,9 +221,20 @@ def main():
         m = n["data"]["model"]
         if m.get("provider") != "yangyaofei/vllm/vllm":
             err("模型节点「%s」provider 非 vllm：%s" % (n["data"]["title"], m.get("provider")))
-        eb = (m.get("completion_params") or {}).get("extra_body") or ""
-        if "enable_thinking" not in eb:
-            err("模型节点「%s」未关闭 thinking，Qwen3 会先输出思考过程导致 JSON 解析失败"
+        cp = m.get("completion_params") or {}
+        eb = cp.get("extra_body") or ""
+        if isinstance(eb, str):
+            if "enable_thinking" not in eb:
+                err("模型节点「%s」未关闭 thinking，Qwen3 会先输出思考过程导致 JSON 解析失败"
+                    % n["data"]["title"])
+        elif isinstance(eb, dict):
+            # 正确写法就是对象；字符串形式 Dify 不解开，vLLM 只会当未知字段丢掉
+            if (eb.get("chat_template_kwargs") or {}).get("enable_thinking") is not False:
+                err("模型节点「%s」extra_body 里 enable_thinking 必须为 false" % n["data"]["title"])
+        else:
+            err("模型节点「%s」extra_body 类型异常：%r" % (n["data"]["title"], type(eb).__name__))
+        if not isinstance(cp.get("max_tokens"), int) or cp.get("max_tokens") < 1200:
+            err("模型节点「%s」max_tokens 小于 1200，思考内容会把额度吃光、JSON 尾巴被截断"
                 % n["data"]["title"])
 
     # ---- 汇总

@@ -210,6 +210,35 @@ def _extract_json(text):
     return None
 
 
+_CONFIRM_WORDS = {
+    "确认", "确认吧", "确认执行", "确认无误", "就这么办", "照此执行",
+    "执行", "执行吧", "确定", "好的", "好", "行", "可以", "同意",
+    "没问题", "对", "是", "是的", "嗯", "ok", "yes", "y",
+}
+_CANCEL_WORDS = {
+    "取消", "取消吧", "算了", "不用了", "不要了", "不确认", "放弃", "停止",
+    "否", "不", "no", "n",
+}
+
+
+def _command(q):
+    """把「确认 / 取消」这类固定指令从模型判断里摘出来。
+
+    实测：模型偶尔会把孤零零一个「确认」判成闲聊（route=chat），尤其是在
+    max_tokens 被思考内容吃掉、JSON 尾巴被截断的时候。这两句是二值、措辞固定的
+    高频操作，用词表兜住比调提示词可靠得多。长句不参与匹配，避免
+    「确认一下中心材料库有多少水泥」被误判。
+    """
+    s = re.sub(r"[\s，。！？、,.!?~～…：:；;\"'（）()]+", "", str(q or "")).lower()
+    if not s or len(s) > 8:
+        return None
+    if s in _CONFIRM_WORDS:
+        return "confirm"
+    if s in _CANCEL_WORDS:
+        return "cancel"
+    return None
+
+
 def _missing_ask(items):
     lines = ["还需要你补充这几项，补充后我会生成确认单："]
     for it in items:
@@ -239,6 +268,11 @@ def main(router_text: str, q: str, pending_json: str) -> dict:
         intent = "unknown"
     if action not in ("new", "confirm", "cancel"):
         action = "new"
+
+    # 规则优先：命中「确认 / 取消」词表就不要模型的判断结果
+    cmd = _command(q)
+    if cmd:
+        action = cmd
 
     pending = {}
     try:

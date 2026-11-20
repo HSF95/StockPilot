@@ -168,8 +168,10 @@ def llm_node(title, x, y, prompts, *, temperature=0.1, max_tokens=1024,
                 "temperature": temperature,
                 "top_p": 0.8,
                 "max_tokens": max_tokens,
-                # Qwen3 默认会先输出思考过程，必须关掉，否则 JSON 解析会被打断
-                "extra_body": '{"chat_template_kwargs": {"enable_thinking": false}}',
+                # Qwen3 默认先输出思考过程，关掉它：既省时间，也避免思考内容把
+                # max_tokens 吃光、导致后半段 JSON 被截断（截断后解析失败会退化成闲聊）。
+                # 必须是对象，写成字符串 Dify 不会解开，vLLM 只会当未知字段忽略。
+                "extra_body": {"chat_template_kwargs": {"enable_thinking": False}},
             },
             "mode": "chat",
             "name": MODEL_NAME,
@@ -373,7 +375,7 @@ def build():
     router = llm_node("意图与要素解析", 640, 320, [
         prompt("system", router_system(cat), "router"),
         prompt("user", "【当前待确认操作】\n{{#%s.pending_summary#}}\n\n【用户输入】\n{{#%s.q#}}" % (pre, pre), "router"),
-    ], temperature=0.1, max_tokens=900, memory=True, h=110)
+    ], temperature=0.1, max_tokens=1500, memory=True, h=110)
     parse = code_node("落库要素校验", 940, 320, code_parse,
                       [("router_text", [router, "text"]), ("q", [pre, "q"]), ("pending_json", [pre, "pending_json"])],
                       ["route", "intent", "form_md", "ask_text", "reply_text", "plan_json", "query_text",
@@ -422,7 +424,7 @@ def build():
     sqlgen = llm_node("生成查询 SQL", 1560, 820, [
         prompt("system", SQL_SYSTEM, "sqlgen"),
         prompt("user", "【用户问题】\n{{#%s.query_text#}}" % parse, "sqlgen"),
-    ], temperature=0.0, max_tokens=600, h=110)
+    ], temperature=0.0, max_tokens=1200, h=110)
     guard = code_node("只读闸门", 1860, 820, code_guard,
                       [("sql_raw", [sqlgen, "text"])],
                       ["sql_ok", "sql", "sql_json", "reason"], h=110)
