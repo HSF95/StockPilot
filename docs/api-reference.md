@@ -126,7 +126,7 @@ POST /api/auth/login
 | POST | `/api/warehouses` | 新增（`code` 留空自动生成） |
 | PUT | `/api/warehouses/{id}` | 修改 |
 | PATCH | `/api/warehouses/{id}/status` | 启用/停用，body `{"status": 0}` |
-| DELETE | `/api/warehouses/{id}` | 删除（有库存或被单据引用时拒绝） |
+| DELETE | `/api/warehouses/{id}` | 删除（软删除：置为停用，记录保留） |
 
 ### 4.2 材料
 
@@ -139,7 +139,7 @@ POST /api/auth/login
 | POST | `/api/materials` | 新增（`code` 留空自动生成，校验单位与类别在字典中） |
 | PUT | `/api/materials/{id}` | 修改（编码与类别不可改） |
 | PATCH | `/api/materials/{id}/status` | 启用/停用 |
-| DELETE | `/api/materials/{id}` | 删除（被单据引用或有库存时拒绝） |
+| DELETE | `/api/materials/{id}` | 删除（软删除：置为停用，记录保留） |
 
 新建材料请求体：
 
@@ -162,7 +162,7 @@ POST /api/auth/login
 | PUT | `/api/projects/{id}/materials` | **覆盖式**维护计划清单，body 为数组 `[{"material_id":1,"plan_qty":100}]` |
 | POST / PUT | `/api/projects`、`/api/projects/{id}` | 新增 / 修改 |
 | PATCH | `/api/projects/{id}/status` | 启用/停用 |
-| DELETE | `/api/projects/{id}` | 删除（有出库单时拒绝） |
+| DELETE | `/api/projects/{id}` | 删除（软删除：置为停用，记录保留） |
 
 ---
 

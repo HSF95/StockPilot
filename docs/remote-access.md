@@ -154,6 +154,28 @@ http://100.96.125.38:4173
 
 域名依赖 MagicDNS 解析（已验证可用），IP 形式不依赖任何解析，作为兜底。
 
+### 打不开的第一嫌疑：系统代理
+
+Tailscale 用的是 `100.64.0.0/10` 网段。它和家宽里常见的 `192.168.*`、`10.*`、`172.16~31.*` 不是一回事，而绝大多数代理软件（Clash、V2Ray 一类）的「绕过局域网」默认列表里**恰好没有这个网段**。于是浏览器把「访问 100.x」的请求原样丢给代理，代理拿着一个公网上根本不存在的地址去回源，只能一直等到超时——表现就是标题已经显示出来、页面一直转圈、最后提示「服务器响应时间过长」，而同一条地址在命令行里 `Invoke-WebRequest` 却返回 200。
+
+这个坑有一个三十秒的自检：
+
+```powershell
+# 直连（不走代理）——期望 200，几十毫秒内返回
+curl.exe -s -o NUL --noproxy "*" -w "direct %{http_code} %{time_total}s`n" http://100.96.125.38:4173/
+
+# 强行走系统代理——如果这里超时或返回 502，浏览器就一定打不开
+curl.exe -s -o NUL -x http://127.0.0.1:7890 -m 10 -w "proxy  %{http_code} %{time_total}s`n" http://100.96.125.38:4173/
+```
+
+第二条里的 `7890` 换成自己代理软件的实际端口。两行结果一差，就说明是这个原因，按下面三选一处理：
+
+1. 代理软件里加直连规则：`IP-CIDR,100.64.0.0/10,DIRECT` 与 `DOMAIN-SUFFIX,ts.net,DIRECT`；
+2. Windows「设置 → 网络和 Internet → 代理 → 手动设置代理 → 请勿对以下列条目开头的地址使用代理服务器」追加 `100.*;*.ts.net`；
+3. 演示期间直接关掉系统代理，最省事，本机已实测有效。
+
+改完必须**完全退出浏览器再重新打开**，只刷新标签页不生效——浏览器的代理配置是启动时读取的。
+
 ## 7. 故障表
 
 | 现象 | 原因 | 处理 |
@@ -165,7 +187,9 @@ http://100.96.125.38:4173
 | 能看到 `wms-demo` 但标注 `offline` | 演示主机关机或休眠了 | 联系组长开机；这是最常见的原因 |
 | `Invoke-WebRequest` 超时 | 本机防火墙拦了出站，或主机侧防火墙拦了入站 | 主机侧已放行 `100.64.0.0/10`；先试 `ping 100.96.125.38` |
 | 浏览器显示 `Blocked request. This host is not allowed.` | Vite 的 Host 白名单没放行该域名 | 改用 IP 形式访问，或让组长把域名加进 `vite.config.ts` 的 `allowedHosts` |
-| 标题栏显示出系统名，页面一直转圈，最后提示"服务器响应时间过长" | 访问了开发端口 5173，且流量走 DERP 中继，数百个模块请求逐个超时 | 改用 `:4173`；这是最常见的一个坑 |
+| 命令行 `Invoke-WebRequest` 返回 200，浏览器却一直转圈直到超时 | 系统代理劫持了 `100.64.0.0/10`，绕过列表里没有这个网段 | 见第 6 节「打不开的第一嫌疑」；这是命令行与浏览器表现不一致最常见的原因 |
+| 改完代理设置浏览器还是打不开 | 没有重启浏览器 | 完全退出浏览器进程再打开；刷新标签页不生效 |
+| 标题栏显示出系统名，页面一直转圈，最后提示"服务器响应时间过长" | 三类：①访问了开发端口 5173；②系统代理劫持；③首屏体积过大 | 先改用 `:4173`，再查代理，最后看 `tailscale ping` 是否 `via DERP` |
 | 首屏能开但切换页面很慢 | 走中继（`tailscale ping` 显示 `via DERP`），且是懒加载的页面分块 | 属正常现象；直连时明显更快 |
 | 页面白屏、控制台报 `/api` 请求失败 | 后端没起 | 让组长检查 8000 端口；页面本身只连 4173 |
 | 打开很慢、几秒才出页面 | 走了 DERP 中继（尤其是香港节点） | 正常现象；不影响功能，只影响体验 |
@@ -235,15 +259,27 @@ Write-Output ("BackendState = " + $j.BackendState)
 if ($j.BackendState -ne 'Running') { Write-Output "FAIL: 未接入，检查密钥与管理员身份"; exit 1 }
 Write-Output ("本机 IP = " + ((& $ts ip -4) -join ', '))
 
-Write-Output "[5/5] 连通测试"
-$code = (Invoke-WebRequest -Uri "http://100.96.125.38:4173/" -UseBasicParsing -TimeoutSec 15).StatusCode
+Write-Output "[5/6] 连通测试（绕过代理）"
+$code = (curl.exe -s -o NUL --noproxy "*" -w "%{http_code}" http://100.96.125.38:4173/)
 Write-Output ("前端 HTTP = " + $code)
-if ($code -ne 200) { Write-Output "FAIL: 页面不可达"; exit 1 }
+if ($code -ne '200') { Write-Output "FAIL: 页面不可达"; exit 1 }
 
-Write-Output "PASS: 浏览器打开 http://100.96.125.38:4173，账号 admin / admin123"
+Write-Output "[6/6] 把 Tailscale 网段加进系统代理绕过列表"
+$k = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings"
+$cur = (Get-ItemProperty $k).ProxyOverride
+if ($cur -notmatch "100\.\*") {
+  Set-ItemProperty $k -Name ProxyOverride -Value ($cur.TrimEnd(';') + ";100.*;*.ts.net")
+  Write-Output "已追加 100.*;*.ts.net，需要完全退出浏览器再打开"
+} else {
+  Write-Output "绕过项已存在"
+}
+
+Write-Output "PASS: 完全退出浏览器后打开 http://100.96.125.38:4173，账号 admin / admin123"
 ```
 
-成功标志：最后一行输出 `PASS`。
+成功标志：最后一行输出 `PASS`。若 `[6/6]` 打印「已追加」，务必提醒用户**完全退出浏览器再重开**，只刷新标签页不生效。
+
+另外，如果这台机器开着 Clash 之类的代理软件，即使改了 Windows 的绕过列表，代理软件仍可能自己接管 `100.64.0.0/10`。最稳的做法是让它在演示期间关掉系统代理；退一步也要在软件内加 `IP-CIDR,100.64.0.0/10,DIRECT`。
 
 ## 12. 附：为什么不用局域网地址、为什么不挂公网
 
