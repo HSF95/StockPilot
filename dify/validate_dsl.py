@@ -166,17 +166,24 @@ def main():
             except SyntaxError as ex:
                 err("代码节点「%s」语法错误：第 %s 行 %s" % (title, ex.lineno, ex.msg))
         elif t == "assigner":
+            # Dify 1.14.2 的 VariableOperation 枚举，注意是 over-write 而非 overwrite
+            allowed_ops = {"over-write", "clear", "append", "extend", "set",
+                           "=", "+=", "-=", "/=", "remove-first", "remove-last"}
             for it in d.get("items") or []:
                 check_selector(it.get("variable_selector"), "赋值节点「%s」目标" % title)
                 tgt = it.get("variable_selector") or []
                 if tgt and tgt[0] != "conversation":
                     err("赋值节点「%s」只能写会话变量，实际 %s" % (title, tgt))
-                if it.get("operation") == "overwrite":
+                op = it.get("operation")
+                if op not in allowed_ops:
+                    err("赋值节点「%s」operation=%r 不在 Dify 枚举内（应为 over-write）" % (title, op))
+                if it.get("input_type") == "variable":
                     check_selector(it.get("value"), "赋值节点「%s」取值" % title)
-                elif it.get("operation") == "clear":
-                    pass
+                elif it.get("input_type") == "constant":
+                    if not isinstance(it.get("value"), str):
+                        err("赋值节点「%s」常量值应为字符串" % title)
                 else:
-                    err("赋值节点「%s」operation=%r 未预期" % (title, it.get("operation")))
+                    err("赋值节点「%s」input_type=%r 未预期" % (title, it.get("input_type")))
         elif t == "if-else":
             for c in d.get("cases") or []:
                 for cd in c.get("conditions") or []:

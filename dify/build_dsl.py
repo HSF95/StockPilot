@@ -209,7 +209,7 @@ def assigner_node(title, x, y, conv_name, value_selector=None):
     if value_selector is None:
         item.update({"input_type": "constant", "operation": "clear", "value": ""})
     else:
-        item.update({"input_type": "variable", "operation": "overwrite", "value": value_selector})
+        item.update({"input_type": "variable", "operation": "over-write", "value": value_selector})
     return add_node("assigner", title, x, y, h=98, version="2", items=[item], desc="")
 
 

@@ -291,6 +291,30 @@ for n in ("word/document.xml", "word/styles.xml"):
 
 **教训**：**自动化产物必须有自动化校验。** "命令没报错"不等于"文件可用"，尤其是二进制容器格式（docx、xlsx、pptx 本质都是 zip）。
 
+### E4. Dify DSL 导入成功，一执行却报 operation 枚举错误
+
+**现象**：`wms-query-agent.yml` 导入顺利、画布连线正常，但走到「记录待确认计划」节点就中断：
+
+```
+1 validation error for VariableAssignerNodeData
+items.0.operation
+Input should be 'over-write', 'clear', 'append', 'extend', 'set', ...
+[type=enum, input_value='overwrite', input_type=str]
+```
+
+**根因**：赋值节点的 `operation` 写成了 `overwrite`，Dify 的枚举是带连字符的 `over-write`。导入阶段不逐字段校验，字段不合法的节点要到真正执行时才被 pydantic 拦下——所以"导入成功"从来不代表"能跑"。
+
+**处置**：改生成器，不改 yml（yml 是产物，手改会在下次 build 时被覆盖），同时把枚举白名单写进结构校验：
+
+```python
+allowed = {"over-write", "clear", "append", "extend", "set",
+           "=", "+=", "-=", "/=", "remove-first", "remove-last"}
+if it.get("operation") not in allowed:
+    err("赋值节点「%s」operation=%r 不在 Dify 枚举内" % (title, it.get("operation")))
+```
+
+**教训**：**手写 DSL 时，凡是枚举和字面量都要照目标版本的模型定义抄，不能按英文直觉拼。** `overwrite`、`over-write`、`over_write` 三种写法看起来都对，只有一种能跑。校验脚本的价值也在这里——把三轮"导入—报错—再导入"的试错，换成一次秒级的本地校验。
+
 ## 三条元教训
 
 把上面二十多条压一压，剩下的其实是三句话：
