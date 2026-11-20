@@ -216,7 +216,9 @@ def envelope(action, extra=""):
 def assigner_node(title, x, y, conv_name, value_selector=None):
     item = {"variable_selector": ["conversation", conv_name]}
     if value_selector is None:
-        item.update({"input_type": "constant", "operation": "clear", "value": ""})
+        # 清空用 set + 空串：Dify 的 clear 只接受 input_type=variable（不接常量），
+        # 而 set 就是「手动指定固定值」，语义等价且是官方支持的组合。
+        item.update({"input_type": "constant", "operation": "set", "value": ""})
     else:
         item.update({"input_type": "variable", "operation": "over-write", "value": value_selector})
     return add_node("assigner", title, x, y, h=98, version="2", items=[item], desc="")
@@ -426,7 +428,7 @@ def build():
 {{#%s.reason#}}
 
 可以换个说法再问，例如把「还剩多少」换成「中心材料库的螺纹钢筋还有多少库存」。""" % guard + envelope("blocked"), h=230)
-    ans_q_ok = answer_node("查询已下发", 2460, 700, """**已生成查询语句，正在后台执行**
+    ans_q_ok = answer_node("查询已下发", 2460, 700, """**查询语句已生成**
 
 ```sql
 {{#%s.sql#}}
@@ -445,7 +447,7 @@ def build():
 
 请补充材料、数量或仓库后重试。""" % wsql + envelope("blocked"), h=230)
     clear_done = assigner_node("执行后清空待确认", 2160, 1180, "pending_action", None)
-    ans_w_exec = answer_node("计划已确认", 2460, 1180, """**已确认，正在后台执行**
+    ans_w_exec = answer_node("计划已确认", 2460, 1180, """**已确认，计划已提交**
 
 {{#%s.summary#}}
 

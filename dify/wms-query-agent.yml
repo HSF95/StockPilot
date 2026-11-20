@@ -1278,7 +1278,7 @@ workflow:
           - conversation
           - pending_action
           input_type: constant
-          operation: clear
+          operation: set
           value: ''
         desc: ''
       height: 98
@@ -1655,7 +1655,7 @@ workflow:
         title: 查询已下发
         type: answer
         answer: |
-          **已生成查询语句，正在后台执行**
+          **查询语句已生成**
 
           ```sql
           {{#1795000000140.sql#}}
@@ -1985,7 +1985,7 @@ workflow:
           - conversation
           - pending_action
           input_type: constant
-          operation: clear
+          operation: set
           value: ''
         desc: ''
       height: 98
@@ -2006,7 +2006,7 @@ workflow:
         title: 计划已确认
         type: answer
         answer: |
-          **已确认，正在后台执行**
+          **已确认，计划已提交**
 
           {{#1795000000180.summary#}}
 

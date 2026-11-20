@@ -175,15 +175,30 @@ def main():
                 if tgt and tgt[0] != "conversation":
                     err("赋值节点「%s」只能写会话变量，实际 %s" % (title, tgt))
                 op = it.get("operation")
+                itype = it.get("input_type")
                 if op not in allowed_ops:
                     err("赋值节点「%s」operation=%r 不在 Dify 枚举内（应为 over-write）" % (title, op))
-                if it.get("input_type") == "variable":
+                # 操作与取值来源的合法组合。Dify 在节点执行时才校验，导入时不报，
+                # 所以只能在这里静态堵住：clear 只收变量源，set/over-write 各有固定来源。
+                pairs = {
+                    "clear": {"variable"},
+                    "set": {"constant"},
+                    "over-write": {"variable"},
+                    "append": {"variable", "constant"},
+                    "extend": {"variable"},
+                }
+                if op in pairs and itype not in pairs[op]:
+                    err("赋值节点「%s」operation=%s 不支持 input_type=%s（应为 %s）"
+                        % (title, op, itype, " / ".join(sorted(pairs[op]))))
+                if itype == "variable":
                     check_selector(it.get("value"), "赋值节点「%s」取值" % title)
-                elif it.get("input_type") == "constant":
+                elif itype == "constant":
+                    if op == "clear":
+                        err("赋值节点「%s」clear 不接受常量值" % title)
                     if not isinstance(it.get("value"), str):
                         err("赋值节点「%s」常量值应为字符串" % title)
                 else:
-                    err("赋值节点「%s」input_type=%r 未预期" % (title, it.get("input_type")))
+                    err("赋值节点「%s」input_type=%r 未预期" % (title, itype))
         elif t == "if-else":
             for c in d.get("cases") or []:
                 for cd in c.get("conditions") or []:

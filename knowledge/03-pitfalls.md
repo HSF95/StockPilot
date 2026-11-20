@@ -315,6 +315,34 @@ if it.get("operation") not in allowed:
 
 **教训**：**手写 DSL 时，凡是枚举和字面量都要照目标版本的模型定义抄，不能按英文直觉拼。** `overwrite`、`over-write`、`over_write` 三种写法看起来都对，只有一种能跑。校验脚本的价值也在这里——把三轮"导入—报错—再导入"的试错，换成一次秒级的本地校验。
 
+### E5. 枚举改对了，操作与取值来源的组合还是不合法
+
+**现象**：E4 修完，确认单能正常生成；用户回复「确认」，走到"执行后清空待确认"节点又中断：
+
+```
+Run failed: Input type constant is not supported for operation clear
+```
+
+**根因**：赋值节点的合法性与两个字段有关，不只是 `operation` 本身。`clear`（清空）按类型重置，**不接受常量来源**，只能配 `input_type: variable`；而 `set`（设置）才是"手动指定固定值"，只配 `constant`。生成器里把两者写成了 `input_type: constant` + `operation: clear`。
+
+**处置**：清空改用 `set` + 空字符串——预处理节点判空只看"是否为空串"，语义等价，且是官方支持的组合：
+
+```python
+item.update({"input_type": "constant", "operation": "set", "value": ""})
+```
+
+并把组合规则写进校验，让这类错误在本地就暴露：
+
+```python
+pairs = {"clear": {"variable"}, "set": {"constant"},
+         "over-write": {"variable"}, "append": {"variable", "constant"},
+         "extend": {"variable"}}
+if op in pairs and itype not in pairs[op]:
+    err("operation=%s 不支持 input_type=%s" % (op, itype))
+```
+
+**教训**：**枚举值合法，不等于字段组合合法。** 前一次只校验了 `operation` 的取值集合，把"字面量拼错"堵住了，却没堵住"两个字段互相不兼容"。配置类格式的校验要成对看字段，尤其是"操作 + 来源"这种耦合关系。另外，这类错误依然只在节点执行时抛出，导入阶段照样一路绿灯。
+
 ## 三条元教训
 
 把上面二十多条压一压，剩下的其实是三句话：
