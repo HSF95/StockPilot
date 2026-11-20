@@ -21,7 +21,8 @@ WMS 演示环境跑在一台内网 Windows 主机上（`192.168.11.9`）。该�
 | 演示主机节点名 | `wms-demo` |
 | 演示主机 tailnet 地址 | `100.96.125.38` |
 | 演示主机完整域名 | `wms-demo.tailea5826.ts.net` |
-| 前端端口 | `5173` |
+| 前端端口（远程演示） | `4173`，生产构建产物，**远程访问一律用这个** |
+| 前端端口（本机开发） | `5173`，Vite 开发服务器，仅本机/局域网使用，不要用于远程 |
 | 后端端口 | `8000`（仅调试用，页面本身不需要单独访问） |
 | 演示账号 | `admin / admin123`（管理员）、`clerk / user123`（普通仓管） |
 | 预授权密钥 | `<AUTH_KEY>` ← 由组长单独发给你，形如 `tskey-auth-xxxxx` |
@@ -132,7 +133,7 @@ $ts = "$env:ProgramFiles\Tailscale\tailscale.exe"
 & $ts status
 
 # 4) 直连测试，期望返回 200
-Invoke-WebRequest -Uri "http://100.96.125.38:5173/" -UseBasicParsing -TimeoutSec 10 | Select-Object -ExpandProperty StatusCode
+Invoke-WebRequest -Uri "http://100.96.125.38:4173/" -UseBasicParsing -TimeoutSec 10 | Select-Object -ExpandProperty StatusCode
 ```
 
 第 3 步的输出里，`wms-demo` 那一行如果写着 `direct`，说明是端到端直连，速度最好；写着 `relay "hk"` 之类也没问题，只是绕了一次中继，会慢一些但能用。
@@ -140,14 +141,16 @@ Invoke-WebRequest -Uri "http://100.96.125.38:5173/" -UseBasicParsing -TimeoutSec
 四项都通过后，浏览器打开：
 
 ```
-http://wms-demo.tailea5826.ts.net:5173
+http://wms-demo.tailea5826.ts.net:4173
 ```
 
 打不开就换 IP 形式：
 
 ```
-http://100.96.125.38:5173
+http://100.96.125.38:4173
 ```
+
+**为什么是 4173 而不是 5173**：5173 是 Vite 开发服务器，它在浏览器里按需编译、逐个下发模块，首屏要发几百个请求。走 DERP 中继时每个请求都要付几百毫秒往返，页面会一直转圈直到浏览器判定超时（表现为标题已经出现、内容始终不出来）。4173 是构建后的产物，首屏只有 `index.html` 加 3 个静态文件，中转一次就够。
 
 域名依赖 MagicDNS 解析（已验证可用），IP 形式不依赖任何解析，作为兜底。
 
@@ -162,7 +165,9 @@ http://100.96.125.38:5173
 | 能看到 `wms-demo` 但标注 `offline` | 演示主机关机或休眠了 | 联系组长开机；这是最常见的原因 |
 | `Invoke-WebRequest` 超时 | 本机防火墙拦了出站，或主机侧防火墙拦了入站 | 主机侧已放行 `100.64.0.0/10`；先试 `ping 100.96.125.38` |
 | 浏览器显示 `Blocked request. This host is not allowed.` | Vite 的 Host 白名单没放行该域名 | 改用 IP 形式访问，或让组长把域名加进 `vite.config.ts` 的 `allowedHosts` |
-| 页面白屏、控制台报 `/api` 请求失败 | 后端没起 | 让组长检查 8000 端口；页面本身只连 5173 |
+| 标题栏显示出系统名，页面一直转圈，最后提示"服务器响应时间过长" | 访问了开发端口 5173，且流量走 DERP 中继，数百个模块请求逐个超时 | 改用 `:4173`；这是最常见的一个坑 |
+| 首屏能开但切换页面很慢 | 走中继（`tailscale ping` 显示 `via DERP`），且是懒加载的页面分块 | 属正常现象；直连时明显更快 |
+| 页面白屏、控制台报 `/api` 请求失败 | 后端没起 | 让组长检查 8000 端口；页面本身只连 4173 |
 | 打开很慢、几秒才出页面 | 走了 DERP 中继（尤其是香港节点） | 正常现象；不影响功能，只影响体验 |
 | 登录后接口全部 401 | 令牌过期（默认 12 小时） | 退出重新登录 |
 
@@ -193,7 +198,7 @@ Start-Process msiexec.exe -ArgumentList "/x `"$env:TEMP\tailscale-setup.msi`" /q
 
 ## 10. 安全与合规
 
-- 这条通道是**私有**的：只有加入同一 tailnet 的设备能访问，公网扫不到 `5173` 和 `8000`。
+- 这条通道是**私有**的：只有加入同一 tailnet 的设备能访问，公网扫不到 `4173` 和 `8000`。
 - 演示账号是弱口令（`admin123`），仅因为通道私有才可接受。**不要让这条通道变成公网可访问**；如果改用第 8 节方案 2，必须先改口令。
 - 授权密钥等同凭证，用完请组长在管理后台撤销（Settings → Keys）。
 - 主机上挂有单位 VPN，对外提供访问前请确认符合单位网络管理规定。
@@ -231,11 +236,11 @@ if ($j.BackendState -ne 'Running') { Write-Output "FAIL: 未接入，检查密�
 Write-Output ("本机 IP = " + ((& $ts ip -4) -join ', '))
 
 Write-Output "[5/5] 连通测试"
-$code = (Invoke-WebRequest -Uri "http://100.96.125.38:5173/" -UseBasicParsing -TimeoutSec 15).StatusCode
+$code = (Invoke-WebRequest -Uri "http://100.96.125.38:4173/" -UseBasicParsing -TimeoutSec 15).StatusCode
 Write-Output ("前端 HTTP = " + $code)
 if ($code -ne 200) { Write-Output "FAIL: 页面不可达"; exit 1 }
 
-Write-Output "PASS: 浏览器打开 http://100.96.125.38:5173，账号 admin / admin123"
+Write-Output "PASS: 浏览器打开 http://100.96.125.38:4173，账号 admin / admin123"
 ```
 
 成功标志：最后一行输出 `PASS`。
@@ -247,5 +252,5 @@ Write-Output "PASS: 浏览器打开 http://100.96.125.38:5173，账号 admin / a
 | `192.168.11.9:5173` | 仅同局域网 | 跨网络不可达 |
 | 端口映射到公网 | 不可行 | 主机在运营商 + 上级路由两层 NAT 之后，且运营商侧设备无管理权 |
 | 公网域名直连 | 不可行 | 无公网 IP；实测 `61.144.67.67:5173` 超时 |
-| Tailscale 组网 | 可行 | 无需公网 IP，不暴露端口，本方案 |
+| Tailscale 组网 | 可行 | 无需公网 IP，不暴露端口，本方案；打洞失败时走中继，需用 4173 生产端口 |
 | 内网穿透 | 可行 | 生成公网链接，需注册账号，暴露面较大，仅作兜底 |

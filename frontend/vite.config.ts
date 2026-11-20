@@ -20,4 +20,18 @@ export default defineConfig({
       },
     },
   },
+  // 远程演示用生产构建产物：开发模式下浏览器要按需请求几百个模块，
+  // 一旦对方走 DERP 中继（单次往返几百毫秒），页面就会等到超时。
+  // 构建后首屏只有 index.html + 少量 JS/CSS，请求数从数百降到个位数。
+  preview: {
+    host: '0.0.0.0',
+    port: 4173,
+    allowedHosts: ['.ts.net'],
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+      },
+    },
+  },
 })

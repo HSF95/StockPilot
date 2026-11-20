@@ -91,12 +91,20 @@ powershell -ExecutionPolicy Bypass -File scripts\start-dev.ps1
 npm run dev
 ```
 
+远程演示不要用开发服务器。Tailscale 打洞失败时会退回 DERP 中继，单次往返几百毫秒，而 `npm run dev` 的首屏要发几百个模块请求，页面会一直转圈直到超时。改用构建产物：
+
+```powershell
+cd frontend
+npm run build
+npm run preview        # 监听 4173，同样带 /api 代理
+```
+
 | 地址 | 用途 |
 | --- | --- |
 | `http://localhost:5173` | 前端页面（本机） |
 | `http://192.168.11.9:5173` | 同一局域网内的其他设备 |
-| `http://wms-demo.tailea5826.ts.net:5173` | 已加入 tailnet 的设备，可跨网络访问 |
-| `http://100.96.125.38:5173` | 同上，IP 形式，不依赖 DNS 解析 |
+| `http://wms-demo.tailea5826.ts.net:4173` | 已加入 tailnet 的设备，可跨网络访问（生产构建产物） |
+| `http://100.96.125.38:4173` | 同上，IP 形式，不依赖 DNS 解析 |
 | `http://localhost:8000/api/docs` | 接口文档，可直接调试 |
 | `http://localhost:8000/api/health` | 健康检查，返回数据库连通状态与表数量 |
 | `http://localhost:8000/api/meta/tables` | 列出全部表与行数，建表后自检用 |
