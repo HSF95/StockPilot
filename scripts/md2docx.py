@@ -138,6 +138,45 @@ def fix_tables(docx_path):
     shutil.move(str(tmp), str(docx_path))
 
 
+EMU_PER_INCH = 914400
+IMG_CAP_OUT = int(5.5 * EMU_PER_INCH)   # 正文段落中的图片，版心 5.77in 留余量
+IMG_CAP_IN = int(2.5 * EMU_PER_INCH)    # 表格单元格内的图片，按半栏算
+
+
+def fit_images(docx_path):
+    """把超宽图片缩到版心内。表格里的按半栏、表格外的按整栏，等比缩放。"""
+    tmp = docx_path.with_suffix(".tmp.docx")
+    zin = zipfile.ZipFile(docx_path)
+    items = {n: zin.read(n) for n in zin.namelist()}
+    zin.close()
+
+    name = "word/document.xml"
+    xml = items[name].decode("utf-8")
+
+    def scale(block, cap):
+        def repl(m):
+            cx, cy = int(m.group("cx")), int(m.group("cy"))
+            if cx <= cap:
+                return m.group(0)
+            return '<%s cx="%d" cy="%d"/>' % (m.group("tag"), cap, int(cy * cap / cx))
+
+        return re.sub(
+            r'<(?P<tag>wp:extent|a:ext) cx="(?P<cx>\d+)" cy="(?P<cy>\d+)"\s*/>', repl, block
+        )
+
+    # 用捕获组切分，偶数段在表格外，奇数段是表格本身
+    parts = re.split(r"(<w:tbl>.*?</w:tbl>)", xml, flags=re.S)
+    xml = "".join(
+        scale(p, IMG_CAP_IN if i % 2 else IMG_CAP_OUT) for i, p in enumerate(parts)
+    )
+    items[name] = xml.encode("utf-8")
+
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
+        for n, data in items.items():
+            zout.writestr(n, data)
+    shutil.move(str(tmp), str(docx_path))
+
+
 def convert(md_path, out_path=None, rebuild=False):
     md_path = Path(md_path).resolve()
     if not md_path.exists():
@@ -153,9 +192,13 @@ def convert(md_path, out_path=None, rebuild=False):
         "-f", "gfm+tex_math_dollars",
         "-t", "docx",
         "--reference-doc", str(tpl),
+        # pandoc 按工作目录解析图片相对路径，markdown 里的图片却是相对自己所在目录写的，
+        # 不指定这个参数，从仓库根目录转换时图片会全部丢失
+        "--resource-path", str(md_path.parent),
         "-o", str(out_path),
     ])
     fix_tables(out_path)
+    fit_images(out_path)
     return out_path
 
 
