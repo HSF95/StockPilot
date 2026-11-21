@@ -20,6 +20,11 @@ import sys
 import urllib.error
 import urllib.request
 
+# 与 backend/app/services/dify.py 保持一致：Dify 可能挂在 Tailscale 的 100.64/10
+# 内网地址上。若被 HTTP_PROXY 这类公网代理接管，请求会拿着内网地址去公网回源，
+# 表现为 unreachable——而实际 TCP 是通的。自检必须和运行时同一条路径，否则会误报。
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
 require_dify = "--require-dify" in sys.argv
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 backend = os.path.abspath(args[0] if args else os.getcwd())
@@ -134,7 +139,7 @@ line("DIFY_BASE", dify_base)
 
 reachable = False
 try:
-    with urllib.request.urlopen(dify_base + "/", timeout=5) as resp:
+    with _OPENER.open(dify_base + "/", timeout=5) as resp:
         reachable = resp.status in (200, 301, 302, 307, 308)
 except urllib.error.HTTPError as exc:
     # 根路径重定向到 /apps 时 urlopen 会跟到登录页，落到 4xx 也算网关活着
@@ -150,7 +155,7 @@ if reachable and dify_key:
         req = urllib.request.Request(
             dify_base + "/v1/parameters", headers={"Authorization": "Bearer %s" % dify_key}
         )
-        with urllib.request.urlopen(req, timeout=8) as resp:
+        with _OPENER.open(req, timeout=8) as resp:
             body = json.loads(resp.read().decode("utf-8"))
             line("DIFY_KEY", "ok" if isinstance(body, dict) else "unexpected")
     except urllib.error.HTTPError as exc:
