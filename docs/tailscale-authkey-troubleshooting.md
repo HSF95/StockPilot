@@ -175,7 +175,7 @@ tailscale ping wms-demo
    - **一个都搜不到** → 落在别的 tailnet 了，这就是根因；
    - 搜到但状态是 `Revoked` / `Expired` → 直接重生成；
    - 搜到且是 `Active` / `Unused` → 字符串损坏，重生成后**用右侧 Copy 按钮**复制，走不会自动换行的渠道（文件、网盘、邮件）传。
-3. 新 key 的参数：`Reusable` 开、`Ephemeral` 关、`Pre-approved` 开、有效期 1 天。
+3. 新 key 的参数：`Reusable` 开、`Ephemeral` 关、有效期 1 天（`Pre-approved` 只在开启设备审批时才出现，没有该项属正常）。
 
 ### 8.4 不必用 key 的备用路线（推荐先试这条）
 
@@ -214,8 +214,9 @@ tailscale login --hostname=wms-huangyun
 
 - `Reusable`：**开**（一次性 key 在中途失败时只能重生成，现场太贵）
 - `Ephemeral`：关
-- `Pre-approved`：开
+- `Tags`：关。打标签会改写设备的访问身份，默认 ACL 下打过标签的节点与用户设备之间不一定互通，演示环境不要动
 - `Expiry`：1 day
+- `Pre-approved`：**这个弹窗里没有是对的**——它只在 tailnet 开启了"手动审批设备"时才出现。没有这一项说明设备审批是关的，新设备自动批准，也就等于这一点已被排除（与 8.6 的判断一致）
 
 **第 2 步：一次执行，别中途打断。** 组员机 cmd（管理员）：
 
