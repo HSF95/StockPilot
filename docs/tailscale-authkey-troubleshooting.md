@@ -236,3 +236,45 @@ tailscale login --hostname=wms-huangyun
 它会打印 `https://login.tailscale.com/a/...`，由**组长在自己的浏览器里打开并点 Connect**（组长即 `HSF95@github`，同一用户，不新增席位）。链接一次性、约十分钟有效。
 
 **第 4 步：掉线时回传这两段。** 若还是连不上，让组员执行 `tailscale status --json`，回传 `BackendState`、`Health`、`Self.NodeID`、`Self.TailscaleIPs` 四项。`Health` 里会直接写出掉线原因（如 `login-state`、`want-running`），比猜快。
+
+### 8.8 10:14 的关键发现：认证一直是通的
+
+组长侧节点列表变成这样：
+
+```
+100.96.125.38   wms-demo         在线    ← 组长机
+100.68.71.15    laptop-rnnvispp  离线（4 分钟前还在）   ← 组员机
+100.103.185.78  wms-lxq          在线
+100.107.38.62   wms-lan          离线（41 分钟前）
+```
+
+两点：
+
+1. `laptop-rnnvispp` 就是组员那台（主机名与 8.1 里的 `HostName: LAPTOP-RNNVISPP` 一致），**它拿到了 `100.68.71.15`，说明注册、认证、地址分配全部成功**，key 与浏览器授权都不是问题。
+2. `wms-huangyun` 已从列表消失，说明第 0 步的 Remove 生效了；新节点之所以没叫 `wms-huangyun`，是 `--hostname` 那条没落到这次注册上（浏览器授权那条路线不带该参数）。名字不影响连通性。
+
+因此真正的问题收窄成一句话：**那台机器连上之后待不住，几十秒到几分钟就掉线**。这与 8.1 记录的"tailscaled 进程曾僵死、多次重启"是同一个症状，指向客户端本身不稳定，而不是凭据问题。
+
+### 8.9 现在该做的三件事（按推荐顺序）
+
+**A. 修客户端（首选，约 10 分钟）**
+
+Windows 上 tailscaled 反复挂死的标准治法是把状态目录一起清掉重装：
+
+1. 设置 → 应用 → 卸载 Tailscale
+2. 管理员 cmd：`rmdir /s /q "C:\ProgramData\Tailscale"`
+3. 重新安装（tailscale.com/download/windows），装完托盘登录一次
+4. 登录后**等 1 分钟不做任何操作**，看托盘是否稳定显示 Connected
+
+**B. 邀请他做独立用户（治身份，不治掉线）**
+
+管理后台 → `Users` → `Invite`，填他的邮箱。免费版 3 个用户，当前用 1 个，还够。他被邀请后用自己的账号登录，不再共享组长的 GitHub 凭据，也不会再消耗 auth key。
+
+但要说清楚：**邀请只换身份，治不了掉线**。若他的客户端本身在崩，换成自己的账号照样会掉。
+
+**C. 兜底：换机或改通道**
+
+- `wms-lxq`（`100.103.185.78`）现在在线且已在网内，临时换它做演示机最省事。
+- 若不想换机，也可以在组长机开 Funnel，把 33100 变成公网 https 地址，组员那台**完全不需要 Tailscale**；代价是该端口对公网可见，需组长确认可接受。
+
+**判定掉线原因的一句话**：组员执行完 `up` 后 30 秒内跑 `sc query Tailscale`。若服务是 `STOPPED`，是客户端在崩；若仍是 `RUNNING` 但 `status` 退回 `NeedsLogin`，是状态被清，查 `status --json` 的 `Health` 字段。
