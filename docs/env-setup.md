@@ -172,7 +172,7 @@ ssh -T git@github.com
 
 ```powershell
 cd $env:USERPROFILE\Desktop
-git clone git@github.com:HSF95/wms-project.git
+git clone git@github.com:HSF95/StockPilot.git wms-project
 cd wms-project
 ```
 
@@ -318,7 +318,7 @@ Write-Output ("  " + $out)
 Write-Output "=== [4] 克隆 ==="
 Set-Location $env:USERPROFILE\Desktop
 if (Test-Path .\wms-project) { Write-Output "  已存在，跳过克隆" }
-else { git clone git@github.com:HSF95/wms-project.git }
+else { git clone git@github.com:HSF95/StockPilot.git wms-project }
 Set-Location .\wms-project
 git log --oneline -1
 ```

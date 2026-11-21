@@ -45,9 +45,10 @@
 
 ## 仓库地址
 
-- 远程：`git@github.com:HSF95/wms-project.git`
+- 远程：`git@github.com:HSF95/StockPilot.git`
 - 默认分支：`main`
 - 可见性：私有，需被邀请为协作者后才能访问
+- 说明：仓库原名 `wms-project`，2026-11-21 更名为 `StockPilot`；本地目录名仍沿用 `wms-project`，克隆时请显式指定，以免既有路径失效
 
 ## 快速开始
 
@@ -57,7 +58,8 @@
 
 ```bash
 # 1. 克隆（需已配置 SSH 密钥，且已被邀请为协作者）
-git clone git@github.com:HSF95/wms-project.git
+#    末尾的 wms-project 是本地目录名，与团队既有路径保持一致
+git clone git@github.com:HSF95/StockPilot.git wms-project
 cd wms-project
 
 # 2. 确认提交身份，使用真实姓名，便于追溯

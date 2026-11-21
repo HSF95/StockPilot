@@ -137,7 +137,7 @@ docs: 补充接口清单与字段说明
 新机器从零到能用，必须满足：
 
 ```bash
-git clone git@github.com:HSF95/wms-project.git
+git clone git@github.com:HSF95/StockPilot.git wms-project
 cd wms-project
 powershell -ExecutionPolicy Bypass -File scripts\setup-dev.ps1
 ```
