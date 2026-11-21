@@ -15,6 +15,10 @@ from urllib.parse import urlsplit
 
 from ..config import settings
 
+# Dify 走的是 Tailscale 内网地址（100.64/10）。若被 HTTP_PROXY 这类公网代理接管，
+# 请求会拿着内网地址去公网回源，必然超时或被拒（403）。这里强制绕过系统代理。
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
 # 出向连通性预检的超时。只用来判断"这台机器到底能不能到 Dify"，
 # 真正的读写仍走 settings.dify_timeout（单轮生成可能要十几秒）。
 CONNECT_TIMEOUT = 3.0
@@ -90,7 +94,7 @@ def chat(query: str, conversation_id: str = "", user: str = "wms-agent") -> dict
     _probe()
     request = _build_request(query, conversation_id, user, "blocking")
     try:
-        with urllib.request.urlopen(request, timeout=settings.dify_timeout) as resp:
+        with _OPENER.open(request, timeout=settings.dify_timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         raise _http_error(exc) from exc
@@ -113,7 +117,7 @@ def stream(query: str, conversation_id: str = "", user: str = "wms-agent"):
     _probe()
     request = _build_request(query, conversation_id, user, "streaming")
     try:
-        with urllib.request.urlopen(request, timeout=settings.dify_timeout) as resp:
+        with _OPENER.open(request, timeout=settings.dify_timeout) as resp:
             for raw_line in resp:
                 line = raw_line.decode("utf-8", "replace").strip()
                 if not line or not line.startswith("data:"):
