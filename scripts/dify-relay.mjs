@@ -10,6 +10,7 @@
 //   DIFY_UPSTREAM=192.1.80.109:33100 node scripts/dify-relay.mjs
 //
 // 这是纯 TCP 转发，不解析 HTTP，SSE 流式响应原样透传。
+import http from 'node:http'
 import net from 'node:net'
 import os from 'node:os'
 
@@ -69,11 +70,28 @@ const server = net.createServer((client) => {
 
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
-    console.error(`端口 ${LISTEN_PORT} 已被占用，换一个：node scripts/dify-relay.mjs 13310`)
+    // 端口被占十有八九是上一次起的转发没关。先探一下，别让人白折腾
+    const probe = http.get({ host: '127.0.0.1', port: LISTEN_PORT, path: '/', timeout: 2000 })
+    probe.on('response', (res) => {
+      res.resume()
+      console.error(`端口 ${LISTEN_PORT} 上已经有服务在响应（HTTP ${res.statusCode}）。`)
+      console.error('很可能就是之前起过一次的转发，那个窗口别关，直接用即可；要重开就先关掉旧窗口。')
+      process.exit(0)
+    })
+    probe.on('timeout', () => probe.destroy(new Error('timeout')))
+    probe.on('error', () => {
+      console.error(`端口 ${LISTEN_PORT} 被其他程序占用。查是谁：`)
+      console.error(`    netstat -ano | findstr :${LISTEN_PORT}`)
+      console.error('  结束它（把 <PID> 换成上面最后一列的数字）：')
+      console.error('    taskkill /PID <PID> /F')
+      console.error(`  或换个端口：node scripts/dify-relay.mjs ${LISTEN_PORT + 1}`)
+      console.error('  注意换端口后，组员机 .env 里的地址也要跟着改。')
+      process.exit(1)
+    })
   } else {
     console.error(`转发失败：${err.message}`)
+    process.exit(1)
   }
-  process.exit(1)
 })
 
 server.listen(LISTEN_PORT, LISTEN_HOST, () => {
