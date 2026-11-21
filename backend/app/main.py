@@ -9,7 +9,7 @@ from .config import settings
 from .db import Base, engine
 
 app = FastAPI(
-    title="材料仓库管理系统 API",
+    title="仓友 StockPilot API",
     version="0.2.0",
     description="材料入库、出库、移库、盘点与库存追溯的服务端接口。所有响应失败时返回 {code, message}。",
     docs_url="/api/docs",

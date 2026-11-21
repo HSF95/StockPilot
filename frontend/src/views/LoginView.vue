@@ -35,8 +35,8 @@ async function submit() {
     <section class="login-intro">
       <div class="intro-inner">
         <div class="brand">
-          <div class="brand-mark">W</div>
-          <span class="brand-name">材料仓库管理系统</span>
+          <div class="brand-mark">S</div>
+          <span class="brand-name">仓友</span>
         </div>
 
         <h1 class="intro-title">材料从入场到消耗，<br />每一步都可追溯</h1>

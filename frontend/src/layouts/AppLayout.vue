@@ -84,10 +84,10 @@ function onCommand(command: string) {
   <div class="app">
     <header class="app-header">
       <div class="brand">
-        <div class="brand-mark">W</div>
+        <div class="brand-mark">S</div>
         <div class="brand-text">
-          <span class="brand-name">材料仓库管理系统</span>
-          <span class="brand-sub">Material Warehouse</span>
+          <span class="brand-name">仓友</span>
+          <span class="brand-sub">StockPilot</span>
         </div>
       </div>
 
