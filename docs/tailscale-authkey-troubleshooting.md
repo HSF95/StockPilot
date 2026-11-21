@@ -193,3 +193,45 @@ tailscale login --hostname=wms-huangyun
 2. 组员机验证：`tailscale ping wms-demo` 能通。
 3. 再验真正的目标：`backend` 目录下执行 `.venv\Scripts\python.exe ..\scripts\check_env.py . --require-dify`，末行 `PASS`、`DIFY_REACH ok`。
 4. 说明：接入 tailnet 的用途**只有一个**——让组员机后端能访问 `100.96.125.38:33100` 的 Dify 转发。演示站点仍跑在组员机本机，学员访问的是组员机的局域网地址，与 tailnet 无关。
+
+### 8.6 09:59 后台截图修正了 8.2 的推断
+
+组长提供了管理后台两页截图，事实变成这样：
+
+`Settings → Keys` 页面顶部写着 **"You don't have any valid auth keys"**，下面列出 **6 recently invalidated auth keys**。其中今天生成的三把（`k439Bg3fCw11CNTRL`、`kdLNDGi4JF11CNTRL`、`kNoibSgwWx11CNTRL`）创建于 Nov 21、到期 Feb 19 2027，**类型全部是 `Single-use`，且已进入"最近失效"**。
+
+这条事实推翻了 8.2 的第 3 条（字符串损坏）：字符串如果被截断，服务端根本不会留下"已使用"的记录。**一次性 key 只有被用掉才会失效**，说明这三次 `tailscale up` 其实都成功发起了注册，随后才掉线。这也解释了那个反常现象——`up --json` 瞬时返回 `Running`，8~18 秒后退回 `NoState` / `NeedsLogin`：认证是过了的，是**过了之后没站住**，等到客户端重试时，那把一次性 key 已经被消费，于是报 `invalid key`。三把 key 对应三次尝试，一把不剩。
+
+再对照 `Machines` 页：`wms-huangyun` 仍在列表里，地址 `100.117.134.10`，**Last seen 9:56**（截图时 9:59），状态是灰点。既没有出现"待批准"的节点，也没有出现第二个 `wms-huangyun`，说明它每次都是**以原节点身份**短暂连上再掉。设备审批（device approval）这条可以排除。
+
+所以真正要查的不是 key，而是**为什么认证成功后连接维持不住**。已知的高概率诱因：排查过程中反复 `tailscale logout` / 重启 tailscaled 服务，把刚完成认证的状态又清掉了；每清一次就要重认证一次，一次性 key 因此被逐个烧掉。
+
+### 8.7 修正后的操作顺序
+
+**第 0 步：先删掉离线节点。** `Machines` 页找到 `wms-huangyun`（`100.117.134.10`，灰点）→ 行末菜单 → `Remove`。避免重新加入后出现两条同名记录。
+
+**第 1 步：改用 Reusable key，别再烧一次性 key。** `Keys` 页 → `Generate auth key…`：
+
+- `Reusable`：**开**（一次性 key 在中途失败时只能重生成，现场太贵）
+- `Ephemeral`：关
+- `Pre-approved`：开
+- `Expiry`：1 day
+
+**第 2 步：一次执行，别中途打断。** 组员机 cmd（管理员）：
+
+```bat
+tailscale logout
+tailscale up --auth-key=<新key> --hostname=wms-huangyun --accept-routes=false --reset
+```
+
+执行完**等 30 秒以上，期间不要重启服务、不要重复执行 up、不要点客户端的登录按钮**。客户端在认证后有一步是写状态并同步节点列表，这段时间里被别的命令打断，就会回到 `NoState`。
+
+**第 3 步：不加 key 的等价路线。** 若第 2 步仍掉线，改用浏览器授权，完全不碰 key：
+
+```bat
+tailscale login --hostname=wms-huangyun
+```
+
+它会打印 `https://login.tailscale.com/a/...`，由**组长在自己的浏览器里打开并点 Connect**（组长即 `HSF95@github`，同一用户，不新增席位）。链接一次性、约十分钟有效。
+
+**第 4 步：掉线时回传这两段。** 若还是连不上，让组员执行 `tailscale status --json`，回传 `BackendState`、`Health`、`Self.NodeID`、`Self.TailscaleIPs` 四项。`Health` 里会直接写出掉线原因（如 `login-state`、`want-running`），比猜快。
