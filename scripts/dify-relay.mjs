@@ -18,14 +18,28 @@ const [UP_HOST, UP_PORT] = UPSTREAM.split(':')
 const LISTEN_PORT = Number(process.argv[2] || UP_PORT)
 const LISTEN_HOST = '0.0.0.0'
 
-function lanAddresses() {
+function listInterfaces() {
   const out = []
-  for (const list of Object.values(os.networkInterfaces())) {
+  for (const [name, list] of Object.entries(os.networkInterfaces())) {
     for (const item of list || []) {
-      if (item.family === 'IPv4' && !item.internal) out.push(item.address)
+      if (item.family === 'IPv4' && !item.internal) out.push({ name, ip: item.address })
     }
   }
   return out
+}
+
+/** 100.64.0.0/10 是 Tailscale 用的地址段，单独标出来，免得把局域网地址发给跨网的人。 */
+function isTailscale(ip) {
+  const [a, b] = ip.split('.').map(Number)
+  return a === 100 && b >= 64 && b <= 127
+}
+
+function usableInterfaces() {
+  // OpenVPN、TAP、VMware 这类虚拟网卡的地址对端连不上，列出来只会干扰判断
+  const skip = /openvpn|vpn|tap|tun|wintun|vmware|virtualbox|hyper-v|vethernet/i
+  return listInterfaces()
+    .filter((item) => !skip.test(item.name))
+    .sort((a, b) => Number(isTailscale(b.ip)) - Number(isTailscale(a.ip)))
 }
 
 /** 一条连接 = 一对 socket，任一方向断开就把另一方向也关掉，避免句柄泄漏。 */
@@ -65,10 +79,16 @@ server.on('error', (err) => {
 server.listen(LISTEN_PORT, LISTEN_HOST, () => {
   console.log('')
   console.log(`Dify 转发已启动   0.0.0.0:${LISTEN_PORT} → ${UPSTREAM}`)
-  for (const ip of lanAddresses()) {
-    console.log(`  别的机器填    DIFY_BASE_URL=http://${ip}:${LISTEN_PORT}`)
+  // 哪个地址能用取决于对方怎么连过来：走 Tailscale 的对端填 100.x，同局域网填 192.168.x
+  const addresses = usableInterfaces()
+  if (addresses.length === 0) {
+    console.log('  [注意] 未取到可用地址，检查网络或 Tailscale 是否已连接')
+  }
+  for (const { name, ip } of addresses) {
+    const tag = isTailscale(ip) ? 'Tailscale，对端走 tailnet 时填这个' : `网卡「${name}」，同局域网时填这个`
+    console.log(`  别的机器填    DIFY_BASE_URL=http://${ip}:${LISTEN_PORT}    （${tag}）`)
   }
   console.log('')
-  console.log('前提：本机 VPN 已连上，且对方能 ping 通上面这个地址（防火墙需放行该端口）。')
+  console.log('前提：本机 VPN 已连上，且对方能 ping 通上面选中的那个地址（防火墙需放行该端口）。')
   console.log('按 Ctrl+C 停止。')
 })

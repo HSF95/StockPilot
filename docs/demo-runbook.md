@@ -19,38 +19,43 @@
 node scripts\dify-relay.mjs
 ```
 
-输出直接给出对方该填的地址：
+输出会把每块网卡都列出来，并标好该给谁用：
 
 ```
 Dify 转发已启动   0.0.0.0:33100 → 192.1.80.109:33100
-  别的机器填    DIFY_BASE_URL=http://192.168.11.9:33100
+  别的机器填    DIFY_BASE_URL=http://100.96.125.38:33100    （Tailscale，对端走 tailnet 时填这个）
+  别的机器填    DIFY_BASE_URL=http://192.168.11.9:33100     （网卡「以太网」，同局域网时填这个）
 ```
 
-放行入站（管理员执行一次）：
+**组员机是通过 Tailscale 连过来的，所以填 100 开头的那个地址**：
+
+```
+DIFY_BASE_URL=http://100.96.125.38:33100
+```
+
+放行入站（管理员执行一次；Tailscale 虚拟网卡在这台机器上属于"专用网络"，`Private` 即可覆盖）：
 
 ```powershell
-New-NetFirewallRule -DisplayName "Dify Relay 33100" -Direction Inbound -Protocol TCP -LocalPort 33100 -Action Allow -Profile Private
+if (-not (Get-NetFirewallRule -DisplayName "Dify Relay 33100" -ErrorAction SilentlyContinue)) {
+    New-NetFirewallRule -DisplayName "Dify Relay 33100" -Direction Inbound `
+        -Protocol TCP -LocalPort 33100 -Action Allow -Profile Private
+}
 ```
 
-然后在**组员机**上改 `backend\.env` 一行，重启后端：
-
-```
-DIFY_BASE_URL=http://192.168.11.9:33100
-```
+改完 `.env` 要**重启组员机的后端**才生效。服务器不会热加载环境变量。
 
 三个实现上的事实，可以放心用：
 
 - **纯 TCP 转发**，不解析 HTTP。助手的流式输出原样透传，不会因为中间加了一跳就变成"整块出现"。已实测经转发访问 `/v1/parameters` 返回 200。
 - **不改 Dify 任何配置**。Dify 那边看到的来源仍是本机，应用、密钥、DSL 都不用动。
 - **资源占用可以忽略**。一台机器同时跑 VPN 和这个转发没有压力。
-
-两台机器不在同一网段，或场地 AP 开了客户端隔离时，把地址换成 tailnet 的 `http://100.96.125.38:33100`，两边都登着 Tailscale 即可。判定方法：组员机 `ping 192.168.11.9` 通就用局域网地址，不通再试 tailnet。
+- **两个地址都能用，看对端怎么连过来**。走 tailnet 就填 `100.96.125.38`，同局域网就填 `192.168.11.9`。判断方法很简单：组员机 `ping 100.96.125.38` 和 `ping 192.168.11.9` 各试一次，哪个通填哪个，都通优先 tailnet（跨网也不怕）。**别填 `localhost` 或 `127.0.0.1`**，那是组员机自己。
 
 ## 3. 组员机上要确认的三件事
 
 | # | 检查 | 怎么确认 |
 | --- | --- | --- |
-| 1 | `backend\.env` 里 `DIFY_API_KEY` 有值，且 `DIFY_BASE_URL` 指向转发地址 | 密钥单独发给组员，**不要进仓库**；`.env` 本身已被 gitignore |
+| 1 | `backend\.env` 里 `DIFY_API_KEY` 有值，且 `DIFY_BASE_URL` 指向转发地址（走 Tailscale 的填 `http://100.96.125.38:33100`） | 密钥单独发给组员，**不要进仓库**；`.env` 本身已被 gitignore |
 | 2 | 后端监听 `0.0.0.0` | `scripts\start-dev.ps1` 已带 `--host 0.0.0.0`；手工起时别写成 `127.0.0.1` |
 | 3 | 前端监听 `0.0.0.0` | `vite.config.ts` 已配，用局域网 IP 能打开即说明生效 |
 
@@ -94,12 +99,13 @@ npx vite preview --port 5173
 | # | 在哪台机器 | 做什么 | 通过标志 |
 | --- | --- | --- | --- |
 | 1 | 我的机器 | `node scripts\dify-relay.mjs` 保持运行 | 窗口显示"转发已启动" |
-| 2 | 我的机器 | `curl http://192.168.11.9:33100/` | 返回 307 之类状态码，**不是**超时 |
-| 3 | 组员机 | `check_env.py . --require-dify` | 末行 `PASS` |
-| 4 | 组员机 | 起后端与前端 | 控制台无报错 |
-| 5 | 组员机 | 浏览器开自己的局域网地址，`clerk / user123` 登录 | 进得去首页 |
-| 6 | 组员机 | 点开右下角助手，问"中心材料库现在还有多少水泥？" | 6~10 秒内出结果表格 |
-| 7 | 学员位 | 手机连同一 Wi-Fi 打开该地址 | 能登录即确认外部可达 |
+| 2 | 组员机 | `ping 100.96.125.38`、`ping 192.168.11.9` | 至少一个通，把通的那个填进 `.env` |
+| 3 | 我的机器 | `curl http://100.96.125.38:33100/` | 返回 307 之类状态码，**不是**超时 |
+| 4 | 组员机 | `check_env.py . --require-dify` | 末行 `PASS` |
+| 5 | 组员机 | 起后端与前端 | 控制台无报错 |
+| 6 | 组员机 | 浏览器开自己的局域网地址，`clerk / user123` 登录 | 进得去首页 |
+| 7 | 组员机 | 点开右下角助手，问"中心材料库现在还有多少水泥？" | 6~10 秒内出结果表格 |
+| 8 | 学员位 | 手机连同一 Wi-Fi 打开该地址 | 能登录即确认外部可达 |
 
 另外：我的机器和组员机都把电源计划设成"从不睡眠"，否则链路会断在自己这边。
 
@@ -112,6 +118,8 @@ powercfg /change standby-timeout-ac 0
 | 现象 | 原因 | 处置 |
 | --- | --- | --- |
 | 助手 3 秒内报"连不上对话服务" | 组员机到 33100 不通 | 确认转发在跑、防火墙放行、`.env` 地址对；改完要重启后端 |
+| 填了 `192.168.11.9` 仍不通 | 两台机器不在同一网段，只通过 Tailscale 互访 | 改用 `http://100.96.125.38:33100`，两端 Tailscale 都在线 |
+| 填了 `100.96.125.38` 仍不通 | 对端 Tailscale 断开，或 ACL 限制了端口 | 组员机 `tailscale status` 看本机是否为 `-` 在线；重连后重试 |
 | 助手转 30 秒以上才出错 | 地址写成了不通的 IP，卡在连接重试 | 同上；新版本已加 3 秒预检，正常应该很快报错 |
 | 助手报 `Dify 返回 401` | 密钥缺失或失效 | `backend\.env` 补 `DIFY_API_KEY` 后重启 |
 | 页面能开，登录报"网络异常" | 后端没起，或只监听了 127.0.0.1 | 用 `start-dev.ps1` 起；别手工改 host |
